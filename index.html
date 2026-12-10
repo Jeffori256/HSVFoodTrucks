@@ -341,6 +341,20 @@
     }
     .form-control:focus { outline: none; border-color: var(--navy); }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy-dark);
+      cursor: pointer;
+    }
+    .checkbox-row input { width: 16px; height: 16px; accent-color: var(--navy); }
 
     /* Bottom Navigation */
     nav.bottom-nav {
@@ -451,7 +465,6 @@
 
     <!-- ==================== 1. LIVE MAP VIEW ==================== -->
     <section id="view-map" class="view active">
-      <!-- Mission Statement Banner -->
       <div class="mission-banner">
         <h2>Find Your Favorites. Discover New Local Flavor.</h2>
         <p>Your free real-time guide to where Huntsville &amp; Madison food trucks are parked today—with zero-fee direct links to order ahead.</p>
@@ -624,8 +637,27 @@
       </div>
 
       <div class="card">
-        <h3 style="font-size:15px; color:var(--navy-dark); margin-bottom:10px;">🚚 Manage Listed Trucks</h3>
+        <h3 style="font-size:15px; color:var(--navy-dark); margin-bottom:10px;">🚚 Manage &amp; Edit Listed Trucks</h3>
         <div id="admin-trucks-list"></div>
+      </div>
+
+      <!-- Admin Password / Security Card -->
+      <div class="card" style="border-top: 3px solid var(--navy);">
+        <h3 style="font-size:15px; color:var(--navy-dark); margin-bottom:4px;">🔐 Admin Console Password</h3>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+          Update your Admin Console password stored in Supabase. Changes take effect immediately across all devices.
+        </p>
+        <div class="form-row">
+          <div class="form-group">
+            <label>New Admin Password / PIN</label>
+            <input type="password" id="admin-new-pass" class="form-control" placeholder="Min 4 characters" />
+          </div>
+          <div class="form-group">
+            <label>Confirm New Password</label>
+            <input type="password" id="admin-confirm-pass" class="form-control" placeholder="Re-enter password" />
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="updateAdminPassword()">Update Admin Password</button>
       </div>
     </section>
 
@@ -646,6 +678,7 @@
 
   <!-- ==================== MODALS ==================== -->
 
+  <!-- Truck Detail Drawer -->
   <div class="modal-backdrop" id="modal-detail" onclick="if(event.target===this) closeModal('modal-detail')">
     <div class="modal-sheet" id="detail-sheet-body"></div>
   </div>
@@ -748,6 +781,104 @@
     </div>
   </div>
 
+  <!-- Admin Full Edit Truck Modal -->
+  <div class="modal-backdrop" id="modal-edit-truck" onclick="if(event.target===this) closeModal('modal-edit-truck')">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <h3 style="font-size:17px; color:var(--navy-dark);">✏️ Edit Truck Details</h3>
+        <button class="close-x" onclick="closeModal('modal-edit-truck')">✕</button>
+      </div>
+      <input type="hidden" id="edit-truck-id" />
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Truck Name</label>
+          <input type="text" id="edit-name" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Emoji Icon</label>
+          <input type="text" id="edit-emoji" class="form-control" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Cuisine Category</label>
+          <select id="edit-cuisine" class="form-control">
+            <option value="Tacos">Tacos &amp; Mexican</option>
+            <option value="BBQ">BBQ &amp; Smoked Meats</option>
+            <option value="Burgers">Burgers &amp; Sandwiches</option>
+            <option value="Coffee">Coffee, Bakery &amp; Sweets</option>
+            <option value="Fusion">Asian / Fusion / Bowls</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Listing Status</label>
+          <select id="edit-status" class="form-control">
+            <option value="unclaimed">Unclaimed</option>
+            <option value="verified">Verified Owner</option>
+            <option value="suspended">Suspended (Hidden)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row" style="margin-bottom:12px;">
+        <label class="checkbox-row">
+          <input type="checkbox" id="edit-is-live" />
+          <span>🟢 Live on Map</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="edit-is-featured" />
+          <span>★ Featured Pin (Red)</span>
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label>Current Spot Name</label>
+        <input type="text" id="edit-loc" class="form-control" placeholder="e.g., The Camp at MidCity District" />
+      </div>
+
+      <div class="form-group">
+        <label>Street Address</label>
+        <input type="text" id="edit-address" class="form-control" placeholder="e.g., 5909 University Dr, Huntsville, AL 35806" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Latitude</label>
+          <input type="number" step="any" id="edit-lat" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Longitude</label>
+          <input type="number" step="any" id="edit-lng" class="form-control" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Today's Hours</label>
+        <input type="text" id="edit-hours" class="form-control" placeholder="e.g., 11:00 AM – 2:30 PM" />
+      </div>
+
+      <div class="form-group">
+        <label>Menu Highlights / Description</label>
+        <textarea id="edit-highlights" class="form-control" rows="2"></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Order Ahead URL (0% Fee)</label>
+          <input type="url" id="edit-order" class="form-control" placeholder="https://..." />
+        </div>
+        <div class="form-group">
+          <label>Instagram Handle</label>
+          <input type="text" id="edit-insta" class="form-control" placeholder="@handle" />
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" onclick="saveAdminTruckEdit()">Save All Changes</button>
+    </div>
+  </div>
+
   <script>
     // =========================================================
     // 1. SUPABASE CONFIGURATION
@@ -756,7 +887,7 @@
     const SUPABASE_KEY = 'sb_publishable_AF_en9bJ1rqK7z766WFlbA_rO4942w_';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const ADMIN_PIN = '2560';
+    const FALLBACK_ADMIN_PIN = '2560';
     let isAdminUnlocked = false;
     let isAdminAdding = false;
 
@@ -811,7 +942,6 @@
       const { data, error } = await sb
         .from('trucks')
         .select('*')
-        .neq('status', 'suspended')
         .order('is_featured', { ascending: false })
         .order('is_live', { ascending: false })
         .order('name', { ascending: true });
@@ -823,19 +953,20 @@
       }
 
       allTrucks = data || [];
-      const liveCount = allTrucks.filter(t => t.is_live).length;
+      const activeTrucks = allTrucks.filter(t => t.status !== 'suspended');
+      const liveCount = activeTrucks.filter(t => t.is_live).length;
       document.getElementById('live-count-pill').textContent = `${liveCount} Live`;
 
-      renderMapMarkers();
-      renderDirectory();
-      populateVendorSelect();
+      renderMapMarkers(activeTrucks);
+      renderDirectory(activeTrucks);
+      populateVendorSelect(activeTrucks);
       if (isAdminUnlocked) renderAdminPanel();
     }
 
-    function renderMapMarkers() {
+    function renderMapMarkers(trucksList) {
       clusterGroup.clearLayers();
 
-      allTrucks.forEach(truck => {
+      trucksList.forEach(truck => {
         if (!truck.is_live || !truck.lat || !truck.lng) return;
 
         const icon = L.divIcon({
@@ -861,11 +992,12 @@
       renderDirectory();
     }
 
-    function renderDirectory() {
+    function renderDirectory(trucksList) {
+      const source = trucksList || allTrucks.filter(t => t.status !== 'suspended');
       const container = document.getElementById('directory-list');
       const query = (document.getElementById('search-box').value || '').toLowerCase().trim();
 
-      const filtered = allTrucks.filter(t => {
+      const filtered = source.filter(t => {
         if (currentFilter === 'LIVE' && !t.is_live) return false;
         if (currentFilter !== 'ALL' && currentFilter !== 'LIVE' && !(t.cuisine || '').toLowerCase().includes(currentFilter.toLowerCase())) {
           return false;
@@ -1077,10 +1209,11 @@
       showToast('Signed out');
     }
 
-    function populateVendorSelect() {
+    function populateVendorSelect(trucksList) {
+      const source = trucksList || allTrucks.filter(t => t.status !== 'suspended');
       const sel = document.getElementById('vendor-truck-select');
-      if (!sel || !allTrucks.length) return;
-      sel.innerHTML = allTrucks.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+      if (!sel || !source.length) return;
+      sel.innerHTML = source.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
       populateVendorForm();
     }
 
@@ -1155,22 +1288,65 @@
     }
 
     // =========================================================
-    // 7. ADMIN CONSOLE
+    // 7. ADMIN CONSOLE (FULL TRUCK EDITING + DB PASSWORD)
     // =========================================================
-    function openAdminGate() {
+    async function fetchAdminPassword() {
+      const { data, error } = await sb
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'admin_password')
+        .maybeSingle();
+
+      if (!error && data && data.value) {
+        return data.value;
+      }
+      return FALLBACK_ADMIN_PIN;
+    }
+
+    async function openAdminGate() {
       if (isAdminUnlocked) {
         switchTab('admin');
         renderAdminPanel();
         return;
       }
-      const entered = prompt('Enter Admin PIN:');
-      if (entered === ADMIN_PIN) {
+      const entered = prompt('Enter Admin Password:');
+      if (entered === null) return;
+
+      const activePin = await fetchAdminPassword();
+      if (entered === activePin) {
         isAdminUnlocked = true;
         switchTab('admin');
         renderAdminPanel();
-      } else if (entered !== null) {
-        showToast('Incorrect Admin PIN');
+      } else {
+        showToast('Incorrect Admin Password');
       }
+    }
+
+    async function updateAdminPassword() {
+      const p1 = document.getElementById('admin-new-pass').value.trim();
+      const p2 = document.getElementById('admin-confirm-pass').value.trim();
+
+      if (p1.length < 4) {
+        showToast('Password must be at least 4 characters');
+        return;
+      }
+      if (p1 !== p2) {
+        showToast('Passwords do not match');
+        return;
+      }
+
+      const { error } = await sb
+        .from('app_settings')
+        .upsert([{ key: 'admin_password', value: p1, updated_at: new Date().toISOString() }]);
+
+      if (error) {
+        showToast('Could not update password: ' + error.message);
+        return;
+      }
+
+      document.getElementById('admin-new-pass').value = '';
+      document.getElementById('admin-confirm-pass').value = '';
+      showToast('🔐 Admin password updated!');
     }
 
     async function renderAdminPanel() {
@@ -1206,15 +1382,80 @@
       trucksBox.innerHTML = allTrucks.map(t => `
         <div style="border-bottom:1px solid var(--border); padding:10px 0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <div>
-            <div style="font-weight:700; font-size:14px;">${escapeHtml(t.emoji || '🚚')} ${escapeHtml(t.name)} <span style="font-size:11px; color:var(--muted);">(${t.status} • ${t.view_count || 0} views)</span></div>
-            <div style="font-size:12px; color:var(--muted);">${escapeHtml(t.location_name || 'No location')}</div>
+            <div style="font-weight:700; font-size:14px;">
+              ${escapeHtml(t.emoji || '🚚')} ${escapeHtml(t.name)}
+              ${t.is_featured ? '<span style="color:var(--red); font-size:11px;">★ Featured</span>' : ''}
+              <span style="font-size:11px; color:var(--muted);">(${t.status} • ${t.view_count || 0} views)</span>
+            </div>
+            <div style="font-size:12px; color:var(--muted);">${escapeHtml(t.location_name || 'No location')} ${t.hours_today ? '• ' + escapeHtml(t.hours_today) : ''}</div>
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+            <button class="btn btn-primary btn-sm" onclick="openEditTruckModal('${t.id}')">✏️ Edit</button>
             <button class="btn btn-secondary btn-sm" onclick="adminToggleLive('${t.id}', ${!t.is_live})">${t.is_live ? 'Set Offline' : 'Set Live'}</button>
             <button class="btn btn-danger btn-sm" onclick="adminDeleteTruck('${t.id}')">Delete</button>
           </div>
         </div>
       `).join('');
+    }
+
+    function openEditTruckModal(id) {
+      const t = allTrucks.find(item => item.id === id);
+      if (!t) return;
+
+      document.getElementById('edit-truck-id').value = t.id;
+      document.getElementById('edit-name').value = t.name || '';
+      document.getElementById('edit-emoji').value = t.emoji || '🚚';
+      document.getElementById('edit-cuisine').value = t.cuisine || 'Fusion';
+      document.getElementById('edit-status').value = t.status || 'unclaimed';
+      document.getElementById('edit-is-live').checked = !!t.is_live;
+      document.getElementById('edit-is-featured').checked = !!t.is_featured;
+      document.getElementById('edit-loc').value = t.location_name || '';
+      document.getElementById('edit-address').value = t.address || '';
+      document.getElementById('edit-lat').value = t.lat ?? 34.7304;
+      document.getElementById('edit-lng').value = t.lng ?? -86.5861;
+      document.getElementById('edit-hours').value = t.hours_today || '';
+      document.getElementById('edit-highlights').value = t.highlights || '';
+      document.getElementById('edit-order').value = t.order_url || '';
+      document.getElementById('edit-insta').value = t.instagram_handle || '';
+
+      document.getElementById('modal-edit-truck').classList.add('open');
+    }
+
+    async function saveAdminTruckEdit() {
+      const id = document.getElementById('edit-truck-id').value;
+      const name = document.getElementById('edit-name').value.trim();
+      if (!id || !name) {
+        showToast('Truck name is required');
+        return;
+      }
+
+      const updates = {
+        name,
+        emoji: document.getElementById('edit-emoji').value.trim() || '🚚',
+        cuisine: document.getElementById('edit-cuisine').value,
+        status: document.getElementById('edit-status').value,
+        is_live: document.getElementById('edit-is-live').checked,
+        is_featured: document.getElementById('edit-is-featured').checked,
+        location_name: document.getElementById('edit-loc').value.trim(),
+        address: document.getElementById('edit-address').value.trim(),
+        lat: parseFloat(document.getElementById('edit-lat').value) || 34.7304,
+        lng: parseFloat(document.getElementById('edit-lng').value) || -86.5861,
+        hours_today: document.getElementById('edit-hours').value.trim(),
+        highlights: document.getElementById('edit-highlights').value.trim(),
+        order_url: document.getElementById('edit-order').value.trim(),
+        instagram_handle: document.getElementById('edit-insta').value.trim(),
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await sb.from('trucks').update(updates).eq('id', id);
+      if (error) {
+        showToast('Error saving truck: ' + error.message);
+        return;
+      }
+
+      closeModal('modal-edit-truck');
+      showToast(`✅ Updated ${name}`);
+      loadTrucks();
     }
 
     async function resolveClaim(claimId, truckId, decision, encodedOrderUrl) {
