@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Rocket City Eats" />
+  <meta name="apple-mobile-web-app-title" content="HSV Trucks" />
   <title>Rocket City Street Eats — Live Huntsville Food Truck Map</title>
-<link rel="manifest" href="/manifest.json" />
-<link rel="apple-touch-icon" href="/icon-192.png" />
+
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
 
   <!-- Leaflet 1.9.4 & MarkerCluster 1.5.3 (Free OpenStreetMap Engine) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -98,6 +99,22 @@
     .container { max-width: 760px; margin: 0 auto; padding: 14px; }
     .view { display: none; }
     .view.active { display: block; }
+
+    /* Smart PWA Install Banner */
+    .install-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(30, 41, 59, 0.96));
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .install-banner.show { display: flex; }
+    .install-copy h4 { font-size: 13px; font-weight: 800; color: #ecfdf5; }
+    .install-copy p { font-size: 12px; color: #cbd5e1; margin-top: 2px; line-height: 1.35; }
 
     /* Map Styling */
     .map-wrapper {
@@ -360,6 +377,18 @@
   <div id="toast"></div>
 
   <main class="container">
+
+    <!-- Smart Add-to-Home-Screen Banner -->
+    <div id="pwa-install-banner" class="install-banner">
+      <div class="install-copy">
+        <h4>📲 Add HSV Trucks to Your Home Screen</h4>
+        <p id="pwa-install-text">Get 1-tap access to the live Huntsville map and be ready for truck check-in alerts.</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+        <button id="pwa-install-btn" class="btn btn-primary btn-sm" onclick="triggerPwaInstall()">Install</button>
+        <button class="close-x" style="width:28px;height:28px;font-size:13px;" onclick="dismissInstallBanner()">✕</button>
+      </div>
+    </div>
 
     <!-- ==================== 1. LIVE MAP VIEW ==================== -->
     <section id="view-map" class="view active">
@@ -648,18 +677,16 @@
 
   <script>
     // =========================================================
-    // 1. SUPABASE CONFIGURATION (YOUR LIVE PROJECT)
+    // 1. SUPABASE CONFIGURATION
     // =========================================================
     const SUPABASE_URL = 'https://wljcgpszepyysnxzzync.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_AF_en9bJ1rqK7z766WFlbA_rO4942w_';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Change this Admin PIN before sharing widely
     const ADMIN_PIN = '2560';
     let isAdminUnlocked = false;
     let isAdminAdding = false;
 
-    // App State
     let allTrucks = [];
     let allClaims = [];
     let currentFilter = 'ALL';
@@ -670,11 +697,11 @@
     // =========================================================
     const map = L.map('hsv-map', { zoomControl: true }).setView([34.7304, -86.5861], 12);
 
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  referrerPolicy: 'strict-origin-when-cross-origin',
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-}).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      referrerPolicy: 'strict-origin-when-cross-origin',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
 
     const clusterGroup = L.markerClusterGroup({
       spiderfyOnMaxZoom: true,
@@ -829,7 +856,6 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       const t = allTrucks.find(item => item.id === id);
       if (!t) return;
 
-      // Increment view counter in background
       sb.rpc('increment_truck_views', { truck_uuid: id }).then(() => {});
 
       const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}`;
@@ -1165,15 +1191,69 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       }[m]));
     }
 
-    // Boot App
+    // =========================================================
+    // 9. SMART ADD-TO-HOME-SCREEN BANNER (iOS + ANDROID)
+    // =========================================================
+    let deferredInstallPrompt = null;
+
+    function initInstallBanner() {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const dismissed = localStorage.getItem('hsv_install_dismissed');
+      if (isStandalone || dismissed) return;
+
+      const banner = document.getElementById('pwa-install-banner');
+      const textEl = document.getElementById('pwa-install-text');
+      const btnEl = document.getElementById('pwa-install-btn');
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+      if (isIOS) {
+        textEl.innerHTML = 'On iPhone: tap <strong>Share (□↑)</strong> in Safari, then choose <strong>Add to Home Screen</strong>.';
+        btnEl.style.display = 'none';
+        banner.classList.add('show');
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (!localStorage.getItem('hsv_install_dismissed')) {
+        document.getElementById('pwa-install-banner').classList.add('show');
+      }
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        document.getElementById('pwa-install-banner').classList.remove('show');
+      }
+      deferredInstallPrompt = null;
+    }
+
+    function dismissInstallBanner() {
+      localStorage.setItem('hsv_install_dismissed', '1');
+      document.getElementById('pwa-install-banner').classList.remove('show');
+    }
+
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('pwa-install-banner').classList.remove('show');
+      showToast('📲 HSV Trucks added to your Home Screen!');
+    });
+
+    // =========================================================
+    // 10. SERVICE WORKER & APP BOOT
+    // =========================================================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
     if (window.location.hash === '#admin') openAdminGate();
+    initInstallBanner();
     initAuth();
     loadTrucks();
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  });
-}
   </script>
 </body>
 </html>
