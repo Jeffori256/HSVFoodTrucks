@@ -63,46 +63,58 @@
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
       border-bottom: 2px solid var(--navy);
-      padding: 11px 16px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .brand-icon {
-      width: 38px; height: 38px; border-radius: 11px;
+      width: 36px; height: 36px; border-radius: 10px;
       background: linear-gradient(135deg, var(--navy) 0%, #2563eb 60%, var(--red) 100%);
-      display: flex; align-items: center; justify-content: center; font-size: 20px;
+      display: flex; align-items: center; justify-content: center; font-size: 19px;
       box-shadow: 0 3px 8px rgba(30, 58, 138, 0.25);
+      flex-shrink: 0;
     }
-    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; color: var(--navy-dark); }
-    .brand p { font-size: 11px; font-weight: 600; color: var(--red); }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .brand h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; color: var(--navy-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand p { font-size: 11px; font-weight: 600; color: var(--red); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .live-pill {
       background: var(--emerald-soft);
       border: 1px solid #a7f3d0;
       color: var(--emerald);
       font-size: 11px;
       font-weight: 800;
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 999px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
     .pulse-dot {
       width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
       box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
     }
+    .lang-toggle {
+      background: var(--navy-soft);
+      border: 1px solid #bfdbfe;
+      color: var(--navy-dark);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 9px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .lang-toggle:hover { background: #dbeafe; }
     .icon-btn {
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--navy);
-      width: 34px; height: 34px; border-radius: 10px;
+      width: 32px; height: 32px; border-radius: 9px;
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; font-size: 15px;
+      cursor: pointer; font-size: 14px;
     }
     .icon-btn:hover { background: var(--navy-soft); border-color: var(--navy); }
 
@@ -336,7 +348,7 @@
       margin-bottom: 12px;
     }
 
-    /* Quick-Share Footer */
+    /* Quick-Share & Report Footer */
     footer.site-footer {
       margin-top: 18px;
       background: var(--surface);
@@ -344,12 +356,14 @@
       border-top: 3px solid var(--navy);
       border-radius: 16px;
       padding: 14px 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .footer-top-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
     .footer-info h4 {
       font-size: 13px;
@@ -365,6 +379,27 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+    }
+    .footer-bottom-links {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footer-link-btn {
+      background: none;
+      border: none;
+      color: var(--red);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
     }
 
     /* QR Code Display Box */
@@ -537,11 +572,12 @@
       <div class="brand-icon">🚀</div>
       <div>
         <h1>Rocket City Street Eats</h1>
-        <p>★ Live Huntsville &amp; Madison Food Trucks</p>
+        <p id="hdr-subtitle">★ Live Huntsville &amp; Madison Food Trucks</p>
       </div>
     </div>
     <div class="header-actions">
       <div class="live-pill"><span class="pulse-dot"></span><span id="live-count-pill">0 Live</span></div>
+      <button class="lang-toggle" id="lang-toggle-btn" onclick="toggleLanguage()" title="Switch Language / Cambiar Idioma">ES</button>
       <button class="icon-btn" title="Admin Console" onclick="openAdminGate()">🛡️</button>
     </div>
   </header>
@@ -553,7 +589,7 @@
     <!-- Smart Add-to-Home-Screen Banner -->
     <div id="pwa-install-banner" class="install-banner">
       <div class="install-copy">
-        <h4>📲 Add HSV Trucks to Your Home Screen</h4>
+        <h4 id="pwa-install-title">📲 Add HSV Trucks to Your Home Screen</h4>
         <p id="pwa-install-text">1-tap access to the live Huntsville map &amp; future truck check-in alerts.</p>
       </div>
       <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -565,21 +601,21 @@
     <!-- ==================== 1. LIVE MAP VIEW ==================== -->
     <section id="view-map" class="view active">
       <div class="mission-banner">
-        <h2>Find Your Favorites. Discover New Local Flavor.</h2>
-        <p>Your free real-time guide to where Huntsville &amp; Madison food trucks are parked today—with zero-fee direct links to order ahead.</p>
+        <h2 id="mission-title">Find Your Favorites. Discover New Local Flavor.</h2>
+        <p id="mission-desc">Your free real-time guide to where Huntsville &amp; Madison food trucks are parked today—with zero-fee direct links to order ahead.</p>
       </div>
 
       <div class="map-wrapper">
         <div id="hsv-map"></div>
         <div class="map-floating-controls">
-          <button class="map-chip" onclick="centerOnUser()">📍 Near Me</button>
-          <button class="map-chip" onclick="resetMetroView()">🗺️ Metro View</button>
+          <button class="map-chip" id="btn-near-me" onclick="centerOnUser()">📍 Near Me</button>
+          <button class="map-chip" id="btn-metro-view" onclick="resetMetroView()">🗺️ Metro View</button>
         </div>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 2px 6px;">
-        <span style="font-size:12px; color:var(--muted); font-weight:500;">Pinch or drag across Huntsville &amp; Madison. Tap any cluster to expand.</span>
-        <button class="btn btn-secondary btn-sm" onclick="loadTrucks()">↻ Refresh</button>
+        <span id="map-hint" style="font-size:12px; color:var(--muted); font-weight:500;">Pinch or drag across Huntsville &amp; Madison. Tap any cluster to expand.</span>
+        <button class="btn btn-secondary btn-sm" id="btn-refresh" onclick="loadTrucks()">↻ Refresh</button>
       </div>
     </section>
 
@@ -588,20 +624,20 @@
       <div class="filter-bar">
         <input type="text" id="search-box" class="search-input" placeholder="Search trucks, tacos, BBQ, MidCity, Research Park..." oninput="renderDirectory()" />
         <div class="pills-row" id="cuisine-pills">
-          <button class="filter-pill active" onclick="setFilter('ALL', this)">All Trucks</button>
-          <button class="filter-pill" onclick="setFilter('LIVE', this)">🟢 Open Now</button>
-          <button class="filter-pill" onclick="setFilter('Tacos', this)">🌮 Tacos</button>
-          <button class="filter-pill" onclick="setFilter('BBQ', this)">🍖 BBQ</button>
-          <button class="filter-pill" onclick="setFilter('Burgers', this)">🍔 Burgers</button>
-          <button class="filter-pill" onclick="setFilter('Coffee', this)">☕ Coffee &amp; Sweets</button>
+          <button class="filter-pill active" id="pill-all" onclick="setFilter('ALL', this)">All Trucks</button>
+          <button class="filter-pill" id="pill-live" onclick="setFilter('LIVE', this)">🟢 Open Now</button>
+          <button class="filter-pill" id="pill-tacos" onclick="setFilter('Tacos', this)">🌮 Tacos</button>
+          <button class="filter-pill" id="pill-bbq" onclick="setFilter('BBQ', this)">🍖 BBQ</button>
+          <button class="filter-pill" id="pill-burgers" onclick="setFilter('Burgers', this)">🍔 Burgers</button>
+          <button class="filter-pill" id="pill-coffee" onclick="setFilter('Coffee', this)">☕ Coffee &amp; Sweets</button>
         </div>
       </div>
 
       <div id="directory-list"></div>
 
       <div class="teaser-box">
-        <h3>🚀 Coming Soon for Rocket City Diners</h3>
-        <ul class="teaser-list">
+        <h3 id="diner-teaser-title">🚀 Coming Soon for Rocket City Diners</h3>
+        <ul class="teaser-list" id="diner-teaser-list">
           <li>Instant iPhone &amp; Android push alerts when your favorite trucks park nearby</li>
           <li>Live line &amp; wait-time indicators during Research Park lunch rushes</li>
           <li>Daily morning digest of who is open around MidCity, Campus No. 805 &amp; Downtown</li>
@@ -612,8 +648,8 @@
     <!-- ==================== 3. VENDOR CHECK-IN PORTAL ==================== -->
     <section id="view-vendor" class="view">
       <div class="card">
-        <h2 style="font-size:18px; color:var(--navy-dark); margin-bottom:4px;">🚚 Food Truck Owner Portal</h2>
-        <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
+        <h2 id="vendor-portal-title" style="font-size:18px; color:var(--navy-dark); margin-bottom:4px;">🚚 Food Truck Owner Portal</h2>
+        <p id="vendor-portal-desc" style="font-size:13px; color:var(--muted); margin-bottom:14px;">
           Sign in to manage your verified Huntsville food truck, update live GPS check-ins, and link your direct Order Ahead page (0% commission).
         </p>
 
@@ -625,17 +661,18 @@
           </div>
 
           <div class="form-group">
-            <label>Owner Email Address</label>
+            <label id="lbl-owner-email">Owner Email Address</label>
             <input type="email" id="vendor-email" class="form-control" placeholder="you@yourfoodtruck.com" />
           </div>
           <div class="form-group">
-            <label>Password</label>
+            <label id="lbl-owner-pass">Password</label>
             <input type="password" id="vendor-password" class="form-control" placeholder="Minimum 6 characters" />
           </div>
           <button class="btn btn-primary btn-block" id="vendor-auth-submit" onclick="submitVendorAuth()">Sign In to Owner Portal</button>
 
           <p style="font-size:12px; color:var(--muted); margin-top:12px; text-align:center;">
-            Don't see your truck listed yet? <a href="#" style="color:var(--red); font-weight:700;" onclick="openAddTruckModal(false); return false;">Submit your truck here</a>.
+            <span id="txt-not-listed">Don't see your truck listed yet?</span>
+            <a href="#" id="lnk-submit-truck" style="color:var(--red); font-weight:700;" onclick="openAddTruckModal(false); return false;">Submit your truck here</a>.
           </p>
         </div>
 
@@ -643,24 +680,24 @@
         <div id="vendor-dashboard" style="display:none;">
           <div style="display:flex; justify-content:space-between; align-items:center; background:var(--navy-soft); border:1px solid #bfdbfe; padding:10px 12px; border-radius:10px; margin-bottom:14px;">
             <span style="font-size:12px; color:var(--navy-dark); font-weight:700;" id="vendor-user-label">Signed in</span>
-            <button class="btn btn-secondary btn-sm" onclick="vendorSignOut()">Sign Out</button>
+            <button class="btn btn-secondary btn-sm" id="btn-sign-out" onclick="vendorSignOut()">Sign Out</button>
           </div>
 
           <!-- Shown when logged-in account has NO verified truck linked yet -->
           <div id="vendor-no-trucks-box" class="owner-onboarding-box" style="display:none;">
-            <h3>No Verified Truck Linked to This Account Yet</h3>
-            <p>
+            <h3 id="onboard-title">No Verified Truck Linked to This Account Yet</h3>
+            <p id="onboard-desc">
               To protect local truck owners from unauthorized edits, you can only check in for trucks verified to your account. Choose an option below to link or add your truck:
             </p>
             <div style="display:grid; gap:8px;">
-              <button class="btn btn-primary btn-block" onclick="openClaimPickerModal()">
+              <button class="btn btn-primary btn-block" id="btn-claim-existing" onclick="openClaimPickerModal()">
                 ✅ Claim an Existing Listed Truck
               </button>
-              <button class="btn btn-red btn-block" onclick="openAddTruckModal(false)">
+              <button class="btn btn-red btn-block" id="btn-register-new" onclick="openAddTruckModal(false)">
                 ➕ Register a New Food Truck (Not Listed Yet)
               </button>
             </div>
-            <p style="font-size:11px; color:var(--muted); margin-top:10px; margin-bottom:0;">
+            <p id="onboard-note" style="font-size:11px; color:var(--muted); margin-top:10px; margin-bottom:0;">
               Once approved by an admin, your truck appears automatically right here whenever you sign in.
             </p>
           </div>
@@ -668,13 +705,13 @@
           <!-- Shown ONLY for trucks assigned to this owner's user ID -->
           <div id="vendor-owned-controls" style="display:none;">
             <div class="form-group">
-              <label>Your Verified Truck</label>
+              <label id="lbl-select-truck">Your Verified Truck</label>
               <select id="vendor-truck-select" class="form-control" onchange="populateVendorForm()"></select>
             </div>
 
             <div id="vendor-truck-editor">
               <div class="form-group">
-                <label>Quick Huntsville Hub Preset (or use GPS below)</label>
+                <label id="lbl-preset-spot">Quick Huntsville Hub Preset (or use GPS below)</label>
                 <select id="preset-spot" class="form-control" onchange="applyPresetSpot()">
                   <option value="">-- Choose a regular Huntsville spot --</option>
                   <option value="34.7295,-86.5882|Big Spring Park (Downtown)|200 Church St SW, Huntsville">Big Spring Park (Downtown Rally)</option>
@@ -687,7 +724,7 @@
               </div>
 
               <div class="form-group">
-                <label>Current Spot Name</label>
+                <label id="lbl-spot-name">Current Spot Name</label>
                 <input type="text" id="v-location-name" class="form-control" placeholder="e.g., MidCity District - The Camp" />
               </div>
 
@@ -702,32 +739,45 @@
                 </div>
               </div>
 
-              <button type="button" class="btn btn-secondary btn-block" style="margin-bottom:12px;" onclick="useDeviceGPS()">
+              <button type="button" class="btn btn-secondary btn-block" id="btn-use-gps" style="margin-bottom:12px;" onclick="useDeviceGPS()">
                 📍 Fill Coordinates From My Current GPS
               </button>
 
-              <div class="form-group">
-                <label>Today's Hours (e.g., 11:00 AM – 2:30 PM)</label>
-                <input type="text" id="v-hours" class="form-control" placeholder="11:00 AM – 2:30 PM" />
+              <div class="form-row">
+                <div class="form-group">
+                  <label id="lbl-hours">Today's Hours (Display)</label>
+                  <input type="text" id="v-hours" class="form-control" placeholder="11:00 AM – 2:30 PM" />
+                </div>
+                <div class="form-group">
+                  <label id="lbl-close-time">Auto-Hide After (Today)</label>
+                  <select id="v-expire-mode" class="form-control">
+                    <option value="3h">3 hours from now</option>
+                    <option value="4h" selected>4 hours from now</option>
+                    <option value="6h">6 hours from now</option>
+                    <option value="14:30">2:30 PM Today (Lunch)</option>
+                    <option value="20:00">8:00 PM Today (Dinner)</option>
+                    <option value="22:00">10:00 PM Today (Late)</option>
+                  </select>
+                </div>
               </div>
 
               <div class="form-group">
-                <label>Menu Highlights / Specials</label>
+                <label id="lbl-highlights">Menu Highlights / Specials</label>
                 <input type="text" id="v-highlights" class="form-control" placeholder="Birria Tacos, Loaded Street Corn, Brisket Nachos" />
               </div>
 
               <div class="form-group">
-                <label>Direct Order Ahead URL (0% Commission)</label>
+                <label id="lbl-order-url">Direct Order Ahead URL (0% Commission)</label>
                 <input type="url" id="v-order-url" class="form-control" placeholder="https://your-truck.square.site or Toast / Clover link" />
-                <span class="form-hint">We never take a cut or charge fees—diners go straight to your own checkout.</span>
+                <span class="form-hint" id="hint-order-url">We never take a cut or charge fees—diners go straight to your own checkout.</span>
               </div>
 
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
-                <button class="btn btn-red" onclick="saveVendorCheckIn(true)">🟢 Check In LIVE</button>
-                <button class="btn btn-secondary" onclick="saveVendorCheckIn(false)">⚫ Set Offline</button>
+                <button class="btn btn-red" id="btn-checkin-live" onclick="saveVendorCheckIn(true)">🟢 Check In LIVE</button>
+                <button class="btn btn-secondary" id="btn-set-offline" onclick="saveVendorCheckIn(false)">⚫ Set Offline</button>
               </div>
 
-              <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="copySocialCaption()">
+              <button class="btn btn-primary btn-block" id="btn-copy-social" style="margin-top:10px;" onclick="copySocialCaption()">
                 📋 Copy Instagram / Facebook Check-In Post
               </button>
             </div>
@@ -737,9 +787,9 @@
 
       <!-- Pro Tier Coming Soon Card -->
       <div class="teaser-box">
-        <h3>★ Pro Tier for Trucks — Coming Soon</h3>
-        <p style="font-size:12px; color:var(--muted);">Stand out across the Tennessee Valley when Pro launches:</p>
-        <ul class="teaser-list">
+        <h3 id="pro-teaser-title">★ Pro Tier for Trucks — Coming Soon</h3>
+        <p id="pro-teaser-sub" style="font-size:12px; color:var(--muted);">Stand out across the Tennessee Valley when Pro launches:</p>
+        <ul class="teaser-list" id="pro-teaser-list">
           <li>Rocket Red Featured Map Pin &amp; priority top placement in the Huntsville directory</li>
           <li>Instant push notifications sent to local followers whenever you check in</li>
           <li>Monthly analytics dashboard showing your map views &amp; direction clicks</li>
@@ -760,18 +810,32 @@
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-val" id="kpi-total">0</div><div class="kpi-lbl">Total Trucks</div></div>
         <div class="kpi-card"><div class="kpi-val" style="color:var(--emerald);" id="kpi-live">0</div><div class="kpi-lbl">Live on Map</div></div>
-        <div class="kpi-card"><div class="kpi-val" id="kpi-verified">0</div><div class="kpi-lbl">Verified Owners</div></div>
+        <div class="kpi-card"><div class="kpi-val" style="color:var(--amber);" id="kpi-tips">0</div><div class="kpi-lbl">Location Tips</div></div>
         <div class="kpi-card"><div class="kpi-val" style="color:var(--red);" id="kpi-claims">0</div><div class="kpi-lbl">Pending Claims</div></div>
       </div>
 
+      <!-- Diner Crowdsourced Location Tips -->
+      <div class="card" style="border-top: 3px solid var(--emerald);">
+        <h3 style="font-size:15px; color:var(--navy-dark); margin-bottom:10px;">📍 Diner Location Sightings ("Spotted Here")</h3>
+        <div id="admin-tips-list" style="font-size:13px; color:var(--muted);">No pending location sightings.</div>
+      </div>
+
+      <!-- Pending Ownership Claims -->
       <div class="card">
         <h3 style="font-size:15px; color:var(--navy-dark); margin-bottom:10px;">📋 Pending Ownership Claims</h3>
         <div id="admin-claims-list" style="font-size:13px; color:var(--muted);">No pending claims.</div>
       </div>
 
+      <!-- Manage & Edit Listed Trucks -->
       <div class="card">
         <h3 style="font-size:15px; color:var(--navy-dark); margin-bottom:10px;">🚚 Manage &amp; Edit Listed Trucks</h3>
         <div id="admin-trucks-list"></div>
+      </div>
+
+      <!-- Open Issue / Problem Reports -->
+      <div class="card" style="border-top: 3px solid var(--amber);">
+        <h3 style="font-size:15px; color:var(--navy-dark); margin-bottom:10px;">⚠️ Reported Issues &amp; Feedback</h3>
+        <div id="admin-issues-list" style="font-size:13px; color:var(--muted);">No open issue reports.</div>
       </div>
 
       <!-- Registered Owner Accounts & Password Reset Card -->
@@ -806,15 +870,21 @@
       </div>
     </section>
 
-    <!-- ==================== QUICK SHARE QR FOOTER ==================== -->
+    <!-- ==================== QUICK SHARE QR & REPORT FOOTER ==================== -->
     <footer class="site-footer">
-      <div class="footer-info">
-        <h4>🚚 Own a Huntsville or Madison Food Truck?</h4>
-        <p>Free live map listing &amp; 0% commission direct ordering links.</p>
+      <div class="footer-top-row">
+        <div class="footer-info">
+          <h4 id="ftr-owner-title">🚚 Own a Huntsville or Madison Food Truck?</h4>
+          <p id="ftr-owner-desc">Free live map listing &amp; 0% commission direct ordering links.</p>
+        </div>
+        <div class="footer-btns">
+          <button class="btn btn-primary btn-sm" id="btn-quick-qr" onclick="openOwnerQrModal()">📱 Quick-Share QR</button>
+          <button class="btn btn-secondary btn-sm" id="btn-copy-link" onclick="copyOwnerInviteLink()">🔗 Copy Link</button>
+        </div>
       </div>
-      <div class="footer-btns">
-        <button class="btn btn-primary btn-sm" onclick="openOwnerQrModal()">📱 Quick-Share QR</button>
-        <button class="btn btn-secondary btn-sm" onclick="copyOwnerInviteLink()">🔗 Copy Link</button>
+      <div class="footer-bottom-links">
+        <span>Rocket City Street Eats • Huntsville &amp; Madison, AL</span>
+        <button class="footer-link-btn" id="btn-report-issue" onclick="openIssueModal()">⚠️ Report an Issue or Problem</button>
       </div>
     </footer>
 
@@ -823,17 +893,95 @@
   <!-- Bottom Navigation -->
   <nav class="bottom-nav">
     <button class="nav-item active" id="nav-map" onclick="switchTab('map')">
-      <span class="nav-ico">🗺️</span><span>Live Map</span>
+      <span class="nav-ico">🗺️</span><span id="nav-lbl-map">Live Map</span>
     </button>
     <button class="nav-item" id="nav-list" onclick="switchTab('list')">
-      <span class="nav-ico">🚚</span><span>Trucks</span>
+      <span class="nav-ico">🚚</span><span id="nav-lbl-list">Trucks</span>
     </button>
     <button class="nav-item" id="nav-vendor" onclick="switchTab('vendor')">
-      <span class="nav-ico">📍</span><span>For Owners</span>
+      <span class="nav-ico">📍</span><span id="nav-lbl-vendor">For Owners</span>
     </button>
   </nav>
 
   <!-- ==================== MODALS ==================== -->
+
+  <!-- Diner "Spotted This Truck" Location Tip Modal -->
+  <div class="modal-backdrop" id="modal-spot-truck" onclick="if(event.target===this) closeModal('modal-spot-truck')">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <h3 style="font-size:17px; color:var(--navy-dark);" id="spot-modal-title">📍 Spotted This Truck?</h3>
+        <button class="close-x" onclick="closeModal('modal-spot-truck')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;" id="spot-truck-subtitle"></p>
+      <input type="hidden" id="spot-truck-id" />
+
+      <div class="form-group">
+        <label id="lbl-spot-preset">Quick Huntsville Spot (Optional)</label>
+        <select id="spot-preset-select" class="form-control" onchange="applyDinerSpotPreset()">
+          <option value="">-- Choose a spot or type below --</option>
+          <option value="34.7295,-86.5882|Big Spring Park (Downtown)">Big Spring Park (Downtown)</option>
+          <option value="34.7405,-86.6661|MidCity District / The Camp">MidCity District / The Camp</option>
+          <option value="34.7192,-86.6143|Campus No. 805">Campus No. 805</option>
+          <option value="34.7115,-86.5978|Lowe Mill ARTS & Entertainment">Lowe Mill ARTS &amp; Entertainment</option>
+          <option value="34.7351,-86.6780|Cummings Research Park">Cummings Research Park</option>
+          <option value="34.7562,-86.7453|Madison Hwy 72 / Clift Farm">Madison Hwy 72 / Clift Farm</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label id="lbl-spot-where">Where did you see them? (Address, Cross Street, or Venue)</label>
+        <input type="text" id="spot-location-name" class="form-control" placeholder="e.g., Parked at Jordan Ln & Bob Wallace" />
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-block" style="margin-bottom:12px;" id="btn-spot-gps" onclick="captureDinerSpotGPS()">
+        📍 Attach My Current GPS Coordinates
+      </button>
+      <input type="hidden" id="spot-lat" />
+      <input type="hidden" id="spot-lng" />
+
+      <div class="form-group">
+        <label id="lbl-spot-hours">Hours / Notes (Optional)</label>
+        <input type="text" id="spot-hours-note" class="form-control" placeholder="e.g., Open until 3 PM today" />
+      </div>
+
+      <button class="btn btn-red btn-block" id="btn-submit-spot" onclick="submitDinerLocationTip()">Submit Location Update</button>
+    </div>
+  </div>
+
+  <!-- Report Issue / Problem Modal -->
+  <div class="modal-backdrop" id="modal-report-issue" onclick="if(event.target===this) closeModal('modal-report-issue')">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <h3 style="font-size:17px; color:var(--navy-dark);" id="issue-modal-title">⚠️ Report an Issue or Problem</h3>
+        <button class="close-x" onclick="closeModal('modal-report-issue')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;" id="issue-modal-desc">
+        Spotted wrong hours, a closed truck still on the map, or a bug on the site? Let us know so we can fix it fast.
+      </p>
+      <div class="form-group">
+        <label id="lbl-issue-cat">Issue Type</label>
+        <select id="issue-category" class="form-control">
+          <option value="Wrong Location / Closed">Truck closed or wrong map location</option>
+          <option value="Wrong Hours / Menu">Outdated hours, menu, or order link</option>
+          <option value="Owner Account Help">Owner login or truck claim issue</option>
+          <option value="Website Bug">Website / map technical problem</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label id="lbl-issue-truck">Food Truck Name (Optional)</label>
+        <input type="text" id="issue-truck-name" class="form-control" placeholder="e.g., El Cazador" />
+      </div>
+      <div class="form-group">
+        <label id="lbl-issue-details">Details</label>
+        <textarea id="issue-description" class="form-control" rows="3" placeholder="Tell us what happened..."></textarea>
+      </div>
+      <div class="form-group">
+        <label id="lbl-issue-email">Your Email (Optional — if you'd like a follow-up)</label>
+        <input type="email" id="issue-email" class="form-control" placeholder="you@email.com" />
+      </div>
+      <button class="btn btn-primary btn-block" id="btn-submit-issue" onclick="submitIssueReport()">Send Report</button>
+    </div>
+  </div>
 
   <!-- Quick-Share Owner QR Code Modal -->
   <div class="modal-backdrop" id="modal-owner-qr" onclick="if(event.target===this) closeModal('modal-owner-qr')">
@@ -1105,11 +1253,133 @@
 
   <script>
     // =========================================================
-    // 1. SUPABASE CONFIGURATION
+    // 1. SUPABASE CONFIGURATION & BILINGUAL DICTIONARY (EN / ES)
     // =========================================================
     const SUPABASE_URL = 'https://wljcgpszepyysnxzzync.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_AF_en9bJ1rqK7z766WFlbA_rO4942w_';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const I18N = {
+      en: {
+        hdrSubtitle: '★ Live Huntsville & Madison Food Trucks',
+        liveWord: 'Live',
+        missionTitle: 'Find Your Favorites. Discover New Local Flavor.',
+        missionDesc: 'Your free real-time guide to where Huntsville & Madison food trucks are parked today—with zero-fee direct links to order ahead.',
+        nearMe: '📍 Near Me',
+        metroView: '🗺️ Metro View',
+        mapHint: 'Pinch or drag across Huntsville & Madison. Tap any cluster to expand.',
+        refresh: '↻ Refresh',
+        searchPlaceholder: 'Search trucks, tacos, BBQ, MidCity, Research Park...',
+        pillAll: 'All Trucks',
+        pillLive: '🟢 Open Now',
+        pillTacos: '🌮 Tacos',
+        pillBbq: '🍖 BBQ',
+        pillBurgers: '🍔 Burgers',
+        pillCoffee: '☕ Coffee & Sweets',
+        badgeLive: '● Live Today',
+        badgeUnclaimed: 'Unclaimed',
+        badgeOffline: 'Offline',
+        btnMap: '🗺️ Map',
+        btnDirections: '🧭 Directions',
+        btnGetDirections: '🧭 Get Directions',
+        btnOrderAhead: '🛍️ Order Ahead',
+        btnSpotted: '📍 Spotted Here?',
+        btnClaim: 'Claim listing →',
+        navMap: 'Live Map',
+        navList: 'Trucks',
+        navVendor: 'For Owners',
+        vendorTitle: '🚚 Food Truck Owner Portal',
+        vendorDesc: 'Sign in to manage your verified Huntsville food truck, update live GPS check-ins, and link your direct Order Ahead page (0% commission).',
+        tabSignIn: 'Sign In',
+        tabSignUp: 'Create Owner Account',
+        lblOwnerEmail: 'Owner Email Address',
+        lblOwnerPass: 'Password',
+        btnSignIn: 'Sign In to Owner Portal',
+        btnSignUp: 'Create Owner Account',
+        txtNotListed: "Don't see your truck listed yet?",
+        lnkSubmitTruck: 'Submit your truck here',
+        btnSignOut: 'Sign Out',
+        lblSelectTruck: 'Your Verified Truck',
+        lblPresetSpot: 'Quick Huntsville Hub Preset (or use GPS below)',
+        lblSpotName: 'Current Spot Name',
+        btnUseGps: '📍 Fill Coordinates From My Current GPS',
+        lblHours: "Today's Hours (Display)",
+        lblCloseTime: 'Auto-Hide After (Today)',
+        lblHighlights: 'Menu Highlights / Specials',
+        lblOrderUrl: 'Direct Order Ahead URL (0% Commission)',
+        hintOrderUrl: 'We never take a cut or charge fees—diners go straight to your own checkout.',
+        btnCheckInLive: '🟢 Check In LIVE',
+        btnSetOffline: '⚫ Set Offline',
+        btnCopySocial: '📋 Copy Instagram / Facebook Check-In Post',
+        ftrOwnerTitle: '🚚 Own a Huntsville or Madison Food Truck?',
+        ftrOwnerDesc: 'Free live map listing & 0% commission direct ordering links.',
+        btnQuickQr: '📱 Quick-Share QR',
+        btnCopyLink: '🔗 Copy Link',
+        btnReportIssue: '⚠️ Report an Issue or Problem',
+        noTrucksMatch: 'No food trucks match your filter right now.'
+      },
+      es: {
+        hdrSubtitle: '★ Food Trucks en Vivo en Huntsville y Madison',
+        liveWord: 'En Vivo',
+        missionTitle: 'Encuentra tus Favoritos. Descubre Nuevos Sabores Locales.',
+        missionDesc: 'Tu guía gratuita en tiempo real de dónde están estacionados los food trucks en Huntsville y Madison hoy—con enlaces directos sin comisiones para pedir por adelantado.',
+        nearMe: '📍 Cerca de mí',
+        metroView: '🗺️ Vista Metro',
+        mapHint: 'Pellizca o arrastra por Huntsville y Madison. Toca un grupo para expandir.',
+        refresh: '↻ Actualizar',
+        searchPlaceholder: 'Buscar camiones, tacos, BBQ, MidCity, Research Park...',
+        pillAll: 'Todos',
+        pillLive: '🟢 Abiertos Hoy',
+        pillTacos: '🌮 Tacos',
+        pillBbq: '🍖 BBQ',
+        pillBurgers: '🍔 Hamburguesas',
+        pillCoffee: '☕ Café y Postres',
+        badgeLive: '● En Vivo Hoy',
+        badgeUnclaimed: 'Sin Reclamar',
+        badgeOffline: 'Cerrado',
+        btnMap: '🗺️ Mapa',
+        btnDirections: '🧭 Cómo llegar',
+        btnGetDirections: '🧭 Cómo llegar',
+        btnOrderAhead: '🛍️ Pedir en línea',
+        btnSpotted: '📍 ¿Lo viste aquí?',
+        btnClaim: 'Reclamar perfil →',
+        navMap: 'Mapa en Vivo',
+        navList: 'Camiones',
+        navVendor: 'Dueños',
+        vendorTitle: '🚚 Portal para Dueños de Food Trucks',
+        vendorDesc: 'Inicia sesión para actualizar tu ubicación GPS en vivo en Huntsville, horario de hoy y tu enlace de pedidos directos (0% comisión).',
+        tabSignIn: 'Iniciar Sesión',
+        tabSignUp: 'Crear Cuenta de Dueño',
+        lblOwnerEmail: 'Correo Electrónico del Dueño',
+        lblOwnerPass: 'Contraseña',
+        btnSignIn: 'Entrar al Portal',
+        btnSignUp: 'Crear Cuenta',
+        txtNotListed: '¿Aún no aparece tu food truck?',
+        lnkSubmitTruck: 'Regístralo aquí gratis',
+        btnSignOut: 'Cerrar Sesión',
+        lblSelectTruck: 'Tu Food Truck Verificado',
+        lblPresetSpot: 'Ubicación Rápida en Huntsville (o usa GPS abajo)',
+        lblSpotName: 'Nombre del Lugar Actual',
+        btnUseGps: '📍 Usar Mi Ubicación GPS Actual',
+        lblHours: 'Horario de Hoy',
+        lblCloseTime: 'Ocultar Automáticamente (Hoy)',
+        lblHighlights: 'Especialidades del Menú',
+        lblOrderUrl: 'Enlace Directo para Pedir (0% Comisión)',
+        hintOrderUrl: 'No cobramos comisiones—tus clientes van directo a tu propia página de pedidos.',
+        btnCheckInLive: '🟢 Publicar EN VIVO',
+        btnSetOffline: '⚫ Marcar Cerrado',
+        btnCopySocial: '📋 Copiar Anuncio para Instagram / Facebook',
+        ftrOwnerTitle: '🚚 ¿Tienes un Food Truck en Huntsville o Madison?',
+        ftrOwnerDesc: 'Perfil gratuito en el mapa en vivo y enlaces de pedido sin comisiones.',
+        btnQuickQr: '📱 Código QR',
+        btnCopyLink: '🔗 Copiar Enlace',
+        btnReportIssue: '⚠️ Reportar un Problema',
+        noTrucksMatch: 'Ningún food truck coincide con tu búsqueda ahora mismo.'
+      }
+    };
+
+    let currentLang = localStorage.getItem('hsv_lang') ||
+      ((navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en');
 
     const FALLBACK_ADMIN_PIN = '2560';
     let verifiedAdminPassword = null;
@@ -1123,8 +1393,110 @@
     let currentFilter = 'ALL';
     let currentUser = null;
 
+    function tStr(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'en' ? 'es' : 'en';
+      localStorage.setItem('hsv_lang', currentLang);
+      applyTranslations();
+      renderDirectory();
+    }
+
+    function applyTranslations() {
+      document.documentElement.lang = currentLang;
+      document.getElementById('lang-toggle-btn').textContent = currentLang === 'en' ? 'ES' : 'EN';
+      document.getElementById('hdr-subtitle').textContent = tStr('hdrSubtitle');
+      document.getElementById('mission-title').textContent = tStr('missionTitle');
+      document.getElementById('mission-desc').textContent = tStr('missionDesc');
+      document.getElementById('btn-near-me').textContent = tStr('nearMe');
+      document.getElementById('btn-metro-view').textContent = tStr('metroView');
+      document.getElementById('map-hint').textContent = tStr('mapHint');
+      document.getElementById('btn-refresh').textContent = tStr('refresh');
+      document.getElementById('search-box').placeholder = tStr('searchPlaceholder');
+      document.getElementById('pill-all').textContent = tStr('pillAll');
+      document.getElementById('pill-live').textContent = tStr('pillLive');
+      document.getElementById('pill-tacos').textContent = tStr('pillTacos');
+      document.getElementById('pill-bbq').textContent = tStr('pillBbq');
+      document.getElementById('pill-burgers').textContent = tStr('pillBurgers');
+      document.getElementById('pill-coffee').textContent = tStr('pillCoffee');
+      document.getElementById('nav-lbl-map').textContent = tStr('navMap');
+      document.getElementById('nav-lbl-list').textContent = tStr('navList');
+      document.getElementById('nav-lbl-vendor').textContent = tStr('navVendor');
+      document.getElementById('vendor-portal-title').textContent = tStr('vendorTitle');
+      document.getElementById('vendor-portal-desc').textContent = tStr('vendorDesc');
+      document.getElementById('tab-signin').textContent = tStr('tabSignIn');
+      document.getElementById('tab-signup').textContent = tStr('tabSignUp');
+      document.getElementById('lbl-owner-email').textContent = tStr('lblOwnerEmail');
+      document.getElementById('lbl-owner-pass').textContent = tStr('lblOwnerPass');
+      document.getElementById('vendor-auth-submit').textContent =
+        authMode === 'signin' ? tStr('btnSignIn') : tStr('btnSignUp');
+      document.getElementById('txt-not-listed').textContent = tStr('txtNotListed');
+      document.getElementById('lnk-submit-truck').textContent = tStr('lnkSubmitTruck');
+      document.getElementById('btn-sign-out').textContent = tStr('btnSignOut');
+      document.getElementById('lbl-select-truck').textContent = tStr('lblSelectTruck');
+      document.getElementById('lbl-preset-spot').textContent = tStr('lblPresetSpot');
+      document.getElementById('lbl-spot-name').textContent = tStr('lblSpotName');
+      document.getElementById('btn-use-gps').textContent = tStr('btnUseGps');
+      document.getElementById('lbl-hours').textContent = tStr('lblHours');
+      document.getElementById('lbl-close-time').textContent = tStr('lblCloseTime');
+      document.getElementById('lbl-highlights').textContent = tStr('lblHighlights');
+      document.getElementById('lbl-order-url').textContent = tStr('lblOrderUrl');
+      document.getElementById('hint-order-url').textContent = tStr('hintOrderUrl');
+      document.getElementById('btn-checkin-live').textContent = tStr('btnCheckInLive');
+      document.getElementById('btn-set-offline').textContent = tStr('btnSetOffline');
+      document.getElementById('btn-copy-social').textContent = tStr('btnCopySocial');
+      document.getElementById('ftr-owner-title').textContent = tStr('ftrOwnerTitle');
+      document.getElementById('ftr-owner-desc').textContent = tStr('ftrOwnerDesc');
+      document.getElementById('btn-quick-qr').textContent = tStr('btnQuickQr');
+      document.getElementById('btn-copy-link').textContent = tStr('btnCopyLink');
+      document.getElementById('btn-report-issue').textContent = tStr('btnReportIssue');
+
+      const liveCount = getActiveLiveTrucks().length;
+      document.getElementById('live-count-pill').textContent = `${liveCount} ${tStr('liveWord')}`;
+    }
+
     // =========================================================
-    // 2. INITIALIZE LEAFLET + OPENSTREETMAP + MARKERCLUSTER
+    // 2. EXPIRATION HELPER (AUTOMATICALLY HIDES STALE PINS)
+    // =========================================================
+    function isTruckCurrentlyLive(truck) {
+      if (!truck || !truck.is_live) return false;
+      if (truck.expires_at) {
+        const exp = new Date(truck.expires_at).getTime();
+        if (!isNaN(exp) && Date.now() > exp) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function getActiveLiveTrucks() {
+      return allTrucks.filter(t => t.status !== 'suspended' && isTruckCurrentlyLive(t));
+    }
+
+    function computeExpirationIso(mode) {
+      const now = new Date();
+      if (mode === '3h') return new Date(now.getTime() + 3 * 3600 * 1000).toISOString();
+      if (mode === '4h') return new Date(now.getTime() + 4 * 3600 * 1000).toISOString();
+      if (mode === '6h') return new Date(now.getTime() + 6 * 3600 * 1000).toISOString();
+      if (mode && mode.includes(':')) {
+        const [hh, mm] = mode.split(':').map(Number);
+        const target = new Date(now);
+        target.setHours(hh, mm, 0, 0);
+        if (target.getTime() <= now.getTime()) {
+          target.setDate(target.getDate() + 1);
+        }
+        return target.toISOString();
+      }
+      // Default: end of today (11:59 PM local)
+      const eod = new Date(now);
+      eod.setHours(23, 59, 0, 0);
+      return eod.toISOString();
+    }
+
+    // =========================================================
+    // 3. INITIALIZE LEAFLET + OPENSTREETMAP + MARKERCLUSTER
     // =========================================================
     const map = L.map('hsv-map', { zoomControl: true }).setView([34.7304, -86.5861], 12);
 
@@ -1163,7 +1535,7 @@
     }
 
     // =========================================================
-    // 3. LOAD DATA FROM SUPABASE
+    // 4. LOAD DATA FROM SUPABASE
     // =========================================================
     async function loadTrucks() {
       const { data, error } = await sb
@@ -1181,20 +1553,20 @@
 
       allTrucks = data || [];
       const activeTrucks = allTrucks.filter(t => t.status !== 'suspended');
-      const liveCount = activeTrucks.filter(t => t.is_live).length;
-      document.getElementById('live-count-pill').textContent = `${liveCount} Live`;
+      const liveTrucks = getActiveLiveTrucks();
+      document.getElementById('live-count-pill').textContent = `${liveTrucks.length} ${tStr('liveWord')}`;
 
-      renderMapMarkers(activeTrucks);
+      renderMapMarkers(liveTrucks);
       renderDirectory(activeTrucks);
       populateVendorSelect();
       if (isAdminUnlocked) renderAdminPanel();
     }
 
-    function renderMapMarkers(trucksList) {
+    function renderMapMarkers(liveTrucksList) {
       clusterGroup.clearLayers();
 
-      trucksList.forEach(truck => {
-        if (!truck.is_live || !truck.lat || !truck.lng) return;
+      liveTrucksList.forEach(truck => {
+        if (!truck.lat || !truck.lng) return;
 
         const icon = L.divIcon({
           className: 'custom-pin-wrap',
@@ -1209,8 +1581,17 @@
       });
     }
 
+    // Re-check expiration every 60 seconds so stale pins disappear automatically
+    setInterval(() => {
+      if (!allTrucks.length) return;
+      const liveTrucks = getActiveLiveTrucks();
+      document.getElementById('live-count-pill').textContent = `${liveTrucks.length} ${tStr('liveWord')}`;
+      renderMapMarkers(liveTrucks);
+      renderDirectory();
+    }, 60000);
+
     // =========================================================
-    // 4. DIRECTORY & DETAIL DRAWER
+    // 5. DIRECTORY & DETAIL DRAWER
     // =========================================================
     function setFilter(filter, btn) {
       currentFilter = filter;
@@ -1225,7 +1606,8 @@
       const query = (document.getElementById('search-box').value || '').toLowerCase().trim();
 
       const filtered = source.filter(t => {
-        if (currentFilter === 'LIVE' && !t.is_live) return false;
+        const liveNow = isTruckCurrentlyLive(t);
+        if (currentFilter === 'LIVE' && !liveNow) return false;
         if (currentFilter !== 'ALL' && currentFilter !== 'LIVE' && !(t.cuisine || '').toLowerCase().includes(currentFilter.toLowerCase())) {
           return false;
         }
@@ -1235,16 +1617,17 @@
       });
 
       if (!filtered.length) {
-        container.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">No food trucks match your filter right now.</div>`;
+        container.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">${escapeHtml(tStr('noTrucksMatch'))}</div>`;
         return;
       }
 
       container.innerHTML = filtered.map(t => {
-        const statusBadge = t.is_live
-          ? `<span class="badge badge-live">● Live Today</span>`
+        const liveNow = isTruckCurrentlyLive(t);
+        const statusBadge = liveNow
+          ? `<span class="badge badge-live">${escapeHtml(tStr('badgeLive'))}</span>`
           : (t.status === 'unclaimed'
-              ? `<span class="badge badge-unclaimed">Unclaimed</span>`
-              : `<span class="badge badge-offline">Offline</span>`);
+              ? `<span class="badge badge-unclaimed">${escapeHtml(tStr('badgeUnclaimed'))}</span>`
+              : `<span class="badge badge-offline">${escapeHtml(tStr('badgeOffline'))}</span>`);
 
         const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}`;
 
@@ -1255,7 +1638,7 @@
                 <div class="truck-avatar">${escapeHtml(t.emoji || '🚚')}</div>
                 <div>
                   <div class="truck-name">${escapeHtml(t.name)}</div>
-                  <div class="truck-meta">${escapeHtml(t.cuisine)} ${t.hours_today ? '• ' + escapeHtml(t.hours_today) : ''}</div>
+                  <div class="truck-meta">${escapeHtml(t.cuisine)} ${t.hours_today && liveNow ? '• ' + escapeHtml(t.hours_today) : ''}</div>
                 </div>
               </div>
               ${statusBadge}
@@ -1263,10 +1646,11 @@
             <div class="location-line">📍 ${escapeHtml(t.location_name || 'Huntsville Metro')}</div>
             ${t.highlights ? `<div class="card-body">${escapeHtml(t.highlights)}</div>` : ''}
             <div class="card-actions">
-              <button class="btn btn-secondary btn-sm" onclick="focusTruckOnMap('${t.id}')">🗺️ Map</button>
-              <a class="btn btn-primary btn-sm" href="${mapsUrl}" target="_blank" rel="noopener">🧭 Directions</a>
-              ${t.order_url ? `<a class="btn btn-red btn-sm" href="${escapeHtml(t.order_url)}" target="_blank" rel="noopener">🛍️ Order Ahead</a>` : ''}
-              ${t.status === 'unclaimed' ? `<button class="btn btn-amber btn-sm" onclick="openClaimModal('${t.id}')">Claim listing →</button>` : ''}
+              ${liveNow ? `<button class="btn btn-secondary btn-sm" onclick="focusTruckOnMap('${t.id}')">${escapeHtml(tStr('btnMap'))}</button>` : ''}
+              <a class="btn btn-primary btn-sm" href="${mapsUrl}" target="_blank" rel="noopener">${escapeHtml(tStr('btnDirections'))}</a>
+              ${t.order_url ? `<a class="btn btn-red btn-sm" href="${escapeHtml(t.order_url)}" target="_blank" rel="noopener">${escapeHtml(tStr('btnOrderAhead'))}</a>` : ''}
+              <button class="btn btn-secondary btn-sm" onclick="openSpotTruckModal('${t.id}')">${escapeHtml(tStr('btnSpotted'))}</button>
+              ${t.status === 'unclaimed' ? `<button class="btn btn-amber btn-sm" onclick="openClaimModal('${t.id}')">${escapeHtml(tStr('btnClaim'))}</button>` : ''}
             </div>
           </div>
         `;
@@ -1305,24 +1689,121 @@
         </div>
         <div class="location-line">📍 ${escapeHtml(t.location_name || 'Huntsville, AL')}</div>
         ${t.address ? `<div class="truck-meta" style="margin-top:2px;">${escapeHtml(t.address)}</div>` : ''}
-        ${t.hours_today ? `<div class="truck-meta" style="margin-top:6px; color:var(--emerald); font-weight:700;">🕒 Today: ${escapeHtml(t.hours_today)}</div>` : ''}
+        ${t.hours_today ? `<div class="truck-meta" style="margin-top:6px; color:var(--emerald); font-weight:700;">🕒 ${escapeHtml(t.hours_today)}</div>` : ''}
         ${t.highlights ? `<p class="card-body" style="margin-top:12px;">${escapeHtml(t.highlights)}</p>` : ''}
         <div class="card-actions" style="margin-top:16px;">
-          <a class="btn btn-primary" style="flex:1;" href="${mapsUrl}" target="_blank" rel="noopener">🧭 Get Directions</a>
-          ${t.order_url ? `<a class="btn btn-red" style="flex:1;" href="${escapeHtml(t.order_url)}" target="_blank" rel="noopener">🛍️ Order Ahead</a>` : ''}
+          <a class="btn btn-primary" style="flex:1;" href="${mapsUrl}" target="_blank" rel="noopener">${escapeHtml(tStr('btnGetDirections'))}</a>
+          ${t.order_url ? `<a class="btn btn-red" style="flex:1;" href="${escapeHtml(t.order_url)}" target="_blank" rel="noopener">${escapeHtml(tStr('btnOrderAhead'))}</a>` : ''}
         </div>
-        ${t.status === 'unclaimed' ? `
-          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:12px; color:var(--muted);">Own or manage this truck?</span>
-            <button class="btn btn-amber btn-sm" onclick="closeModal('modal-detail'); openClaimModal('${t.id}')">Claim This Truck</button>
-          </div>
-        ` : ''}
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="closeModal('modal-detail'); openSpotTruckModal('${t.id}')">${escapeHtml(tStr('btnSpotted'))}</button>
+          ${t.status === 'unclaimed' ? `<button class="btn btn-amber btn-sm" style="flex:1;" onclick="closeModal('modal-detail'); openClaimModal('${t.id}')">${escapeHtml(tStr('btnClaim'))}</button>` : ''}
+        </div>
       `;
       document.getElementById('modal-detail').classList.add('open');
     }
 
     // =========================================================
-    // 5. CLAIM & ADD TRUCK FLOWS (WITH ACCOUNT LINKING)
+    // 6. CROWDSOURCED "SPOTTED HERE" & ISSUE REPORT MODALS
+    // =========================================================
+    function openSpotTruckModal(truckId) {
+      const t = allTrucks.find(x => x.id === truckId);
+      if (!t) return;
+      document.getElementById('spot-truck-id').value = truckId;
+      document.getElementById('spot-truck-subtitle').textContent =
+        currentLang === 'es'
+          ? `¿Viste a ${t.name} estacionado hoy? Envía su ubicación para actualizar el mapa.`
+          : `Saw ${t.name} parked today? Share where they are so we can update the live map.`;
+      document.getElementById('spot-location-name').value = '';
+      document.getElementById('spot-hours-note').value = '';
+      document.getElementById('spot-lat').value = '';
+      document.getElementById('spot-lng').value = '';
+      document.getElementById('modal-spot-truck').classList.add('open');
+    }
+
+    function applyDinerSpotPreset() {
+      const val = document.getElementById('spot-preset-select').value;
+      if (!val) return;
+      const [coords, spotName] = val.split('|');
+      const [lat, lng] = coords.split(',');
+      document.getElementById('spot-lat').value = lat;
+      document.getElementById('spot-lng').value = lng;
+      document.getElementById('spot-location-name').value = spotName;
+    }
+
+    function captureDinerSpotGPS() {
+      if (!navigator.geolocation) { showToast('GPS unavailable'); return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('spot-lat').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('spot-lng').value = pos.coords.longitude.toFixed(6);
+        if (!document.getElementById('spot-location-name').value.trim()) {
+          document.getElementById('spot-location-name').value = 'GPS Sighting Pin';
+        }
+        showToast('📍 GPS coordinates attached!');
+      }, () => showToast('Allow location access to attach GPS'));
+    }
+
+    async function submitDinerLocationTip() {
+      const truck_id = document.getElementById('spot-truck-id').value;
+      const location_name = document.getElementById('spot-location-name').value.trim();
+      const hours_note = document.getElementById('spot-hours-note').value.trim();
+      const latRaw = document.getElementById('spot-lat').value;
+      const lngRaw = document.getElementById('spot-lng').value;
+
+      if (!location_name) {
+        showToast('Please enter where you spotted this truck');
+        return;
+      }
+
+      const { error } = await sb.from('location_tips').insert([{
+        truck_id,
+        location_name,
+        lat: latRaw ? parseFloat(latRaw) : null,
+        lng: lngRaw ? parseFloat(lngRaw) : null,
+        hours_note
+      }]);
+
+      if (error) {
+        showToast('Could not submit sighting: ' + error.message);
+        return;
+      }
+
+      closeModal('modal-spot-truck');
+      showToast(currentLang === 'es' ? '¡Gracias! Ubicación enviada para revisión.' : 'Thanks! Location tip sent for quick verification.');
+    }
+
+    function openIssueModal() {
+      document.getElementById('issue-truck-name').value = '';
+      document.getElementById('issue-description').value = '';
+      document.getElementById('modal-report-issue').classList.add('open');
+    }
+
+    async function submitIssueReport() {
+      const category = document.getElementById('issue-category').value;
+      const truck_name = document.getElementById('issue-truck-name').value.trim();
+      const description = document.getElementById('issue-description').value.trim();
+      const contact_email = document.getElementById('issue-email').value.trim();
+
+      if (!description) {
+        showToast('Please describe the issue first');
+        return;
+      }
+
+      const { error } = await sb.from('issue_reports').insert([{
+        category, truck_name, description, contact_email
+      }]);
+
+      if (error) {
+        showToast('Error sending report: ' + error.message);
+        return;
+      }
+
+      closeModal('modal-report-issue');
+      showToast(currentLang === 'es' ? 'Reporte enviado. ¡Gracias por ayudarnos!' : 'Report sent! Thanks for helping keep Huntsville accurate.');
+    }
+
+    // =========================================================
+    // 7. CLAIM & ADD TRUCK FLOWS (WITH ACCOUNT LINKING)
     // =========================================================
     function openClaimPickerModal() {
       const unclaimed = allTrucks.filter(t => t.status === 'unclaimed');
@@ -1414,6 +1895,7 @@
         order_url: document.getElementById('new-order').value.trim(),
         status: isAdminAdding ? 'verified' : 'unclaimed',
         is_live: isAdminAdding,
+        expires_at: isAdminAdding ? computeExpirationIso('22:00') : null,
         owner_id: (!isAdminAdding && currentUser) ? currentUser.id : null
       };
 
@@ -1442,14 +1924,14 @@
     }
 
     // =========================================================
-    // 6. VENDOR EMAIL + PASSWORD AUTH & SCOPED LIVE CHECK-IN
+    // 8. VENDOR EMAIL + PASSWORD AUTH & SCOPED LIVE CHECK-IN
     // =========================================================
     function setAuthMode(mode) {
       authMode = mode;
       document.getElementById('tab-signin').classList.toggle('active', mode === 'signin');
       document.getElementById('tab-signup').classList.toggle('active', mode === 'signup');
       document.getElementById('vendor-auth-submit').textContent =
-        mode === 'signin' ? 'Sign In to Owner Portal' : 'Create Owner Account';
+        mode === 'signin' ? tStr('btnSignIn') : tStr('btnSignUp');
     }
 
     async function initAuth() {
@@ -1572,6 +2054,7 @@
       const id = document.getElementById('vendor-truck-select').value;
       if (!id || !currentUser) return;
 
+      const expireMode = document.getElementById('v-expire-mode').value;
       const updates = {
         location_name: document.getElementById('v-location-name').value.trim(),
         lat: parseFloat(document.getElementById('v-lat').value),
@@ -1580,6 +2063,7 @@
         highlights: document.getElementById('v-highlights').value.trim(),
         order_url: document.getElementById('v-order-url').value.trim(),
         is_live: setLive,
+        expires_at: setLive ? computeExpirationIso(expireMode) : null,
         updated_at: new Date().toISOString()
       };
 
@@ -1613,7 +2097,7 @@
     }
 
     // =========================================================
-    // 7. ADMIN CONSOLE (TRUCK EDITING, USERS & PASSWORD RESET)
+    // 9. ADMIN CONSOLE (TIPS, CLAIMS, TRUCKS, ISSUES, USERS)
     // =========================================================
     async function fetchAdminPassword() {
       const { data, error } = await sb
@@ -1679,9 +2163,33 @@
 
     async function renderAdminPanel() {
       document.getElementById('kpi-total').textContent = allTrucks.length;
-      document.getElementById('kpi-live').textContent = allTrucks.filter(t => t.is_live).length;
-      document.getElementById('kpi-verified').textContent = allTrucks.filter(t => t.status === 'verified').length;
+      document.getElementById('kpi-live').textContent = getActiveLiveTrucks().length;
 
+      // Load Diner Location Tips
+      const { data: tips } = await sb.from('location_tips').select('*').eq('status', 'pending').order('created_at', { ascending: false });
+      const pendingTips = tips || [];
+      document.getElementById('kpi-tips').textContent = pendingTips.length;
+
+      const tipsBox = document.getElementById('admin-tips-list');
+      if (!pendingTips.length) {
+        tipsBox.innerHTML = 'No pending location sightings.';
+      } else {
+        tipsBox.innerHTML = pendingTips.map(tip => {
+          const truck = allTrucks.find(t => t.id === tip.truck_id);
+          return `
+            <div style="border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;">
+              <strong>${escapeHtml(truck?.name || 'Truck')}</strong> spotted at <strong>${escapeHtml(tip.location_name)}</strong><br/>
+              <span style="font-size:12px;">Hours: ${escapeHtml(tip.hours_note || 'N/A')} ${tip.lat && tip.lng ? `• GPS (${tip.lat}, ${tip.lng})` : ''}</span>
+              <div style="display:flex; gap:8px; margin-top:8px;">
+                <button class="btn btn-primary btn-sm" onclick="resolveLocationTip('${tip.id}', '${tip.truck_id}', 'approved', '${encodeURIComponent(tip.location_name)}', '${tip.lat ?? ''}', '${tip.lng ?? ''}', '${encodeURIComponent(tip.hours_note || '')}')">Approve &amp; Set Live</button>
+                <button class="btn btn-danger btn-sm" onclick="resolveLocationTip('${tip.id}', '${tip.truck_id}', 'dismissed', '', '', '', '')">Dismiss</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Load Pending Ownership Claims
       const { data: claims } = await sb.from('claims').select('*').eq('status', 'pending').order('created_at', { ascending: false });
       allClaims = claims || [];
       document.getElementById('kpi-claims').textContent = allClaims.length;
@@ -1707,26 +2215,74 @@
         }).join('');
       }
 
+      // Render Listed Trucks
       const trucksBox = document.getElementById('admin-trucks-list');
-      trucksBox.innerHTML = allTrucks.map(t => `
-        <div style="border-bottom:1px solid var(--border); padding:10px 0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <div>
-            <div style="font-weight:700; font-size:14px;">
-              ${escapeHtml(t.emoji || '🚚')} ${escapeHtml(t.name)}
-              ${t.is_featured ? '<span style="color:var(--red); font-size:11px;">★ Featured</span>' : ''}
-              <span style="font-size:11px; color:var(--muted);">(${t.status} • ${t.view_count || 0} views)</span>
+      trucksBox.innerHTML = allTrucks.map(t => {
+        const liveNow = isTruckCurrentlyLive(t);
+        return `
+          <div style="border-bottom:1px solid var(--border); padding:10px 0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <div style="font-weight:700; font-size:14px;">
+                ${escapeHtml(t.emoji || '🚚')} ${escapeHtml(t.name)}
+                ${t.is_featured ? '<span style="color:var(--red); font-size:11px;">★ Featured</span>' : ''}
+                <span style="font-size:11px; color:var(--muted);">(${t.status} • ${t.view_count || 0} views)</span>
+              </div>
+              <div style="font-size:12px; color:var(--muted);">${escapeHtml(t.location_name || 'No location')} ${t.hours_today ? '• ' + escapeHtml(t.hours_today) : ''}</div>
             </div>
-            <div style="font-size:12px; color:var(--muted);">${escapeHtml(t.location_name || 'No location')} ${t.hours_today ? '• ' + escapeHtml(t.hours_today) : ''}</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+              <button class="btn btn-primary btn-sm" onclick="openEditTruckModal('${t.id}')">✏️ Edit</button>
+              <button class="btn btn-secondary btn-sm" onclick="adminToggleLive('${t.id}', ${!liveNow})">${liveNow ? 'Set Offline' : 'Set Live'}</button>
+              <button class="btn btn-danger btn-sm" onclick="adminDeleteTruck('${t.id}')">Delete</button>
+            </div>
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
-            <button class="btn btn-primary btn-sm" onclick="openEditTruckModal('${t.id}')">✏️ Edit</button>
-            <button class="btn btn-secondary btn-sm" onclick="adminToggleLive('${t.id}', ${!t.is_live})">${t.is_live ? 'Set Offline' : 'Set Live'}</button>
-            <button class="btn btn-danger btn-sm" onclick="adminDeleteTruck('${t.id}')">Delete</button>
+        `;
+      }).join('');
+
+      // Load Open Issue Reports
+      const { data: issues } = await sb.from('issue_reports').select('*').eq('status', 'open').order('created_at', { ascending: false });
+      const openIssues = issues || [];
+      const issuesBox = document.getElementById('admin-issues-list');
+      if (!openIssues.length) {
+        issuesBox.innerHTML = 'No open issue reports.';
+      } else {
+        issuesBox.innerHTML = openIssues.map(r => `
+          <div style="border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;">
+            <strong>${escapeHtml(r.category)}</strong> ${r.truck_name ? `— ${escapeHtml(r.truck_name)}` : ''}<br/>
+            <div style="font-size:12px; color:var(--text); margin-top:4px;">${escapeHtml(r.description)}</div>
+            ${r.contact_email ? `<div style="font-size:11px; color:var(--muted); margin-top:2px;">From: ${escapeHtml(r.contact_email)}</div>` : ''}
+            <button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="resolveIssueReport('${r.id}')">✓ Mark Resolved</button>
           </div>
-        </div>
-      `).join('');
+        `).join('');
+      }
 
       loadRegisteredUsers();
+    }
+
+    async function resolveLocationTip(tipId, truckId, decision, encLoc, latStr, lngStr, encHours) {
+      await sb.from('location_tips').update({ status: decision }).eq('id', tipId);
+      if (decision === 'approved') {
+        const updates = {
+          location_name: decodeURIComponent(encLoc),
+          is_live: true,
+          expires_at: computeExpirationIso('4h'),
+          updated_at: new Date().toISOString()
+        };
+        if (latStr && lngStr) {
+          updates.lat = parseFloat(latStr);
+          updates.lng = parseFloat(lngStr);
+        }
+        const hrs = decodeURIComponent(encHours);
+        if (hrs) updates.hours_today = hrs;
+        await sb.from('trucks').update(updates).eq('id', truckId);
+      }
+      showToast(`Location tip ${decision}`);
+      loadTrucks();
+    }
+
+    async function resolveIssueReport(issueId) {
+      await sb.from('issue_reports').update({ status: 'resolved' }).eq('id', issueId);
+      showToast('Issue marked resolved');
+      renderAdminPanel();
     }
 
     async function loadRegisteredUsers() {
@@ -1827,7 +2383,7 @@
       document.getElementById('edit-emoji').value = t.emoji || '🚚';
       document.getElementById('edit-cuisine').value = t.cuisine || 'Fusion';
       document.getElementById('edit-status').value = t.status || 'unclaimed';
-      document.getElementById('edit-is-live').checked = !!t.is_live;
+      document.getElementById('edit-is-live').checked = isTruckCurrentlyLive(t);
       document.getElementById('edit-is-featured').checked = !!t.is_featured;
       document.getElementById('edit-loc').value = t.location_name || '';
       document.getElementById('edit-address').value = t.address || '';
@@ -1851,12 +2407,14 @@
       }
 
       const ownerVal = document.getElementById('edit-owner-id').value.trim();
+      const setLive = document.getElementById('edit-is-live').checked;
       const updates = {
         name,
         emoji: document.getElementById('edit-emoji').value.trim() || '🚚',
         cuisine: document.getElementById('edit-cuisine').value,
         status: document.getElementById('edit-status').value,
-        is_live: document.getElementById('edit-is-live').checked,
+        is_live: setLive,
+        expires_at: setLive ? computeExpirationIso('22:00') : null,
         is_featured: document.getElementById('edit-is-featured').checked,
         location_name: document.getElementById('edit-loc').value.trim(),
         address: document.getElementById('edit-address').value.trim(),
@@ -1895,7 +2453,10 @@
     }
 
     async function adminToggleLive(id, newState) {
-      await sb.from('trucks').update({ is_live: newState }).eq('id', id);
+      await sb.from('trucks').update({
+        is_live: newState,
+        expires_at: newState ? computeExpirationIso('22:00') : null
+      }).eq('id', id);
       loadTrucks();
     }
 
@@ -1906,7 +2467,7 @@
     }
 
     // =========================================================
-    // 8. QUICK-SHARE OWNER QR CODE & DEEP LINK
+    // 10. QUICK-SHARE OWNER QR CODE & DEEP LINK
     // =========================================================
     function getOwnerInviteUrl() {
       return `${window.location.origin}/?owners=1`;
@@ -1952,7 +2513,7 @@
     }
 
     // =========================================================
-    // 9. NAVIGATION & UTILITIES
+    // 11. NAVIGATION & UTILITIES
     // =========================================================
     function switchTab(tab) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1982,7 +2543,7 @@
     }
 
     // =========================================================
-    // 10. SMART ADD-TO-HOME-SCREEN BANNER (iOS + ANDROID)
+    // 12. SMART ADD-TO-HOME-SCREEN BANNER (iOS + ANDROID)
     // =========================================================
     let deferredInstallPrompt = null;
 
@@ -2032,7 +2593,7 @@
     });
 
     // =========================================================
-    // 11. SERVICE WORKER & APP BOOT
+    // 13. SERVICE WORKER & APP BOOT
     // =========================================================
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -2048,6 +2609,7 @@
       setAuthMode('signup');
     }
 
+    applyTranslations();
     initInstallBanner();
     initAuth();
     loadTrucks();
