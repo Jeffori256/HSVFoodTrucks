@@ -802,7 +802,7 @@
       <p style="font-size:13px; color:var(--muted); margin-bottom:10px;" id="claim-truck-subtitle"></p>
 
       <div class="zero-fee-box">
-        <strong>100% Free Listing • 0% Commission:</strong> We never charge fees or take a cut of your sales. Add your direct Square, Toast, Clover, or online ordering link below so hungry diners can order straight from you.
+        <strong>Free Listing • 0% Commission:</strong> We never charge platform fees or take a cut of your sales. Add your direct Square, Toast, Clover, or online ordering link below so hungry diners can order straight from you.
       </div>
 
       <input type="hidden" id="claim-truck-id" />
@@ -1536,7 +1536,7 @@
         .maybeSingle();
 
       if (!error && data && data.value) {
-        return data.value;
+        return String(data.value).trim();
       }
       return FALLBACK_ADMIN_PIN;
     }
@@ -1550,9 +1550,10 @@
       const entered = prompt('Enter Admin Password:');
       if (entered === null) return;
 
+      const cleanEntered = entered.trim();
       const activePin = await fetchAdminPassword();
-      if (entered === activePin) {
-        verifiedAdminPassword = entered;
+      if (cleanEntered === activePin) {
+        verifiedAdminPassword = cleanEntered;
         isAdminUnlocked = true;
         switchTab('admin');
         renderAdminPanel();
@@ -1647,7 +1648,8 @@
       usersBox.innerHTML = 'Loading registered owner accounts...';
 
       const { data, error } = await sb.functions.invoke('admin-users', {
-        body: { adminPassword: verifiedAdminPassword, action: 'list' }
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminPassword: verifiedAdminPassword, action: 'list' })
       });
 
       if (error || data?.error) {
@@ -1708,12 +1710,13 @@
       btn.textContent = 'Updating...';
 
       const { data, error } = await sb.functions.invoke('admin-users', {
-        body: {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           adminPassword: verifiedAdminPassword,
           action: 'reset_password',
           userId,
           newPassword
-        }
+        })
       });
 
       btn.disabled = false;
