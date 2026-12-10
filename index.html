@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Rocket City Eats" />
+  <title>Rocket City Street Eats — Live Huntsville Food Truck Map</title>
+<link rel="manifest" href="/manifest.json" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
+
+  <!-- Leaflet 1.9.4 & MarkerCluster 1.5.3 (Free OpenStreetMap Engine) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --amber: #f59e0b;
+      --blue: #3b82f6;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--emerald), #0d9488);
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { font-size: 11px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .live-pill {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pulse-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 34px; height: 34px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 15px;
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--emerald); }
+
+    /* Container & Views */
+    .container { max-width: 760px; margin: 0 auto; padding: 14px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Map Styling */
+    .map-wrapper {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    #hsv-map { width: 100%; height: 62vh; min-height: 410px; z-index: 1; background: #162033; }
+    .map-floating-controls {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .map-chip {
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+    .map-chip:hover { border-color: var(--emerald); }
+
+    /* Custom Leaflet Cluster & Pin overrides */
+    .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large {
+      background-color: rgba(16, 185, 129, 0.28) !important;
+    }
+    .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
+      background-color: #059669 !important;
+      color: #ffffff !important;
+      font-weight: 800 !important;
+      font-size: 13px !important;
+      border: 2px solid #ffffff;
+    }
+    .custom-pin-wrap { background: transparent; border: none; }
+    .truck-pin {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--emerald);
+      border: 3px solid #ffffff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 19px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      transition: transform 0.15s ease;
+    }
+    .truck-pin.featured {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35), 0 6px 14px rgba(0,0,0,0.5);
+    }
+    .truck-pin:hover { transform: scale(1.1); }
+
+    /* Search & Filter Bar */
+    .filter-bar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--emerald); }
+    .pills-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .filter-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #06281e;
+      font-weight: 700;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .truck-title-row { display: flex; align-items: center; gap: 10px; }
+    .truck-avatar {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .truck-name { font-size: 16px; font-weight: 700; }
+    .truck-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      font-size: 10px; font-weight: 800; text-transform: uppercase;
+      padding: 4px 8px; border-radius: 6px; letter-spacing: 0.04em; white-space: nowrap;
+    }
+    .badge-live { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-unclaimed { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-offline { background: rgba(148, 163, 184, 0.15); color: var(--muted); border: 1px solid var(--border); }
+
+    .card-body { margin-top: 10px; font-size: 13px; color: #cbd5e1; line-height: 1.45; }
+    .location-line { margin-top: 8px; font-size: 13px; font-weight: 600; color: #e2e8f0; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--emerald); color: #052e16; }
+    .btn-primary:hover { background: var(--emerald-dark); color: #fff; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--muted); }
+    .btn-amber { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-block { width: 100%; }
+
+    /* Coming Soon / Pro Teaser Banners */
+    .teaser-box {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .teaser-box h3 { font-size: 15px; color: #fcd34d; margin-bottom: 6px; }
+    .teaser-list { list-style: none; font-size: 13px; color: #cbd5e1; display: grid; gap: 6px; margin: 10px 0 14px; }
+    .teaser-list li::before { content: "✦ "; color: var(--amber); font-weight: bold; }
+
+    /* Forms */
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .form-control {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 950;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    }
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-item span.nav-ico { font-size: 19px; }
+    .nav-item.active { color: var(--emerald); }
+
+    /* Modal / Bottom Drawer */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      z-index: 1100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px 18px 28px;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+      .modal-sheet { border-radius: 20px; border: 1px solid var(--border); }
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-x {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 16px;
+    }
+
+    /* Admin KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 560px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi-val { font-size: 22px; font-weight: 800; color: var(--emerald); }
+    .kpi-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Toast */
+    #toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      background: #065f46; color: #ecfdf5; border: 1px solid var(--emerald);
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      z-index: 2000; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🚀</div>
+      <div>
+        <h1>Rocket City Street Eats</h1>
+        <p>Live Huntsville &amp; Madison Food Trucks</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="live-pill"><span class="pulse-dot"></span><span id="live-count-pill">0 Live</span></div>
+      <button class="icon-btn" title="Admin Console" onclick="openAdminGate()">🛡️</button>
+    </div>
+  </header>
+
+  <div id="toast"></div>
+
+  <main class="container">
+
+    <!-- ==================== 1. LIVE MAP VIEW ==================== -->
+    <section id="view-map" class="view active">
+      <div class="map-wrapper">
+        <div id="hsv-map"></div>
+        <div class="map-floating-controls">
+          <button class="map-chip" onclick="centerOnUser()">📍 Near Me</button>
+          <button class="map-chip" onclick="resetMetroView()">🗺️ Metro View</button>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 2px 6px;">
+        <span style="font-size:12px; color:var(--muted);">Pinch or drag to explore Huntsville &amp; Madison. Tap any cluster to expand.</span>
+        <button class="btn btn-secondary btn-sm" onclick="loadTrucks()">↻ Refresh</button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. DIRECTORY VIEW ==================== -->
+    <section id="view-list" class="view">
+      <div class="filter-bar">
+        <input type="text" id="search-box" class="search-input" placeholder="Search trucks, tacos, BBQ, MidCity, Research Park..." oninput="renderDirectory()" />
+        <div class="pills-row" id="cuisine-pills">
+          <button class="filter-pill active" onclick="setFilter('ALL', this)">All Trucks</button>
+          <button class="filter-pill" onclick="setFilter('LIVE', this)">🟢 Open Now</button>
+          <button class="filter-pill" onclick="setFilter('Tacos', this)">🌮 Tacos</button>
+          <button class="filter-pill" onclick="setFilter('BBQ', this)">🍖 BBQ</button>
+          <button class="filter-pill" onclick="setFilter('Burgers', this)">🍔 Burgers</button>
+          <button class="filter-pill" onclick="setFilter('Coffee', this)">☕ Coffee &amp; Sweets</button>
+        </div>
+      </div>
+
+      <div id="directory-list"></div>
+
+      <div class="teaser-box">
+        <h3>🚀 Coming Soon for Huntsville Diners</h3>
+        <ul class="teaser-list">
+          <li>Instant iPhone &amp; Android push alerts when your favorite trucks park nearby</li>
+          <li>Live line &amp; wait-time indicators during Research Park lunch rushes</li>
+          <li>Daily morning digest of who is open around MidCity, Campus No. 805 &amp; Downtown</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ==================== 3. VENDOR CHECK-IN PORTAL ==================== -->
+    <section id="view-vendor" class="view">
+      <div class="card">
+        <h2 style="font-size:18px; margin-bottom:4px;">🚚 Food Truck Owner Portal</h2>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
+          Sign in with a 1-tap email magic link to update your live Huntsville location, hours, and Order Ahead link.
+        </p>
+
+        <!-- Auth Box (shown when logged out) -->
+        <div id="vendor-auth-box">
+          <div class="form-group">
+            <label>Owner Email Address</label>
+            <input type="email" id="vendor-email" class="form-control" placeholder="you@yourfoodtruck.com" />
+          </div>
+          <button class="btn btn-primary btn-block" onclick="sendVendorMagicLink()">✉️ Send 1-Tap Login Link</button>
+          <p style="font-size:12px; color:var(--muted); margin-top:10px; text-align:center;">
+            Don't see your truck listed yet? <a href="#" style="color:var(--emerald);" onclick="openAddTruckModal(false); return false;">Submit your truck here</a>.
+          </p>
+        </div>
+
+        <!-- Logged-In Dashboard -->
+        <div id="vendor-dashboard" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg); padding:10px 12px; border-radius:10px; margin-bottom:14px;">
+            <span style="font-size:12px; color:#cbd5e1;" id="vendor-user-label">Signed in</span>
+            <button class="btn btn-secondary btn-sm" onclick="vendorSignOut()">Sign Out</button>
+          </div>
+
+          <div class="form-group">
+            <label>Select Your Truck</label>
+            <select id="vendor-truck-select" class="form-control" onchange="populateVendorForm()"></select>
+          </div>
+
+          <div id="vendor-truck-editor">
+            <div class="form-group">
+              <label>Quick Huntsville Hub Preset (or use GPS below)</label>
+              <select id="preset-spot" class="form-control" onchange="applyPresetSpot()">
+                <option value="">-- Choose a regular Huntsville spot --</option>
+                <option value="34.7295,-86.5882|Big Spring Park (Downtown)|200 Church St SW, Huntsville">Big Spring Park (Downtown Rally)</option>
+                <option value="34.7405,-86.6661|MidCity District / The Camp|5909 University Dr, Huntsville">MidCity District / The Camp</option>
+                <option value="34.7192,-86.6143|Campus No. 805|2620 Clinton Ave W, Huntsville">Campus No. 805</option>
+                <option value="34.7115,-86.5978|Lowe Mill ARTS & Entertainment|2211 Seminole Dr SW, Huntsville">Lowe Mill ARTS &amp; Entertainment</option>
+                <option value="34.7351,-86.6780|Cummings Research Park (Explorer Blvd)|6880 Governors West, Huntsville">Cummings Research Park</option>
+                <option value="34.7562,-86.7453|Madison Hwy 72 / Clift Farm|8141 Hwy 72 W, Madison">Madison Hwy 72 / Clift Farm</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Current Spot Name</label>
+              <input type="text" id="v-location-name" class="form-control" placeholder="e.g., MidCity District - The Camp" />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Latitude</label>
+                <input type="number" step="any" id="v-lat" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Longitude</label>
+                <input type="number" step="any" id="v-lng" class="form-control" />
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-block" style="margin-bottom:12px;" onclick="useDeviceGPS()">
+              📍 Fill Coordinates From My Current GPS
+            </button>
+
+            <div class="form-group">
+              <label>Today's Hours (e.g., 11:00 AM – 2:30 PM)</label>
+              <input type="text" id="v-hours" class="form-control" placeholder="11:00 AM – 2:30 PM" />
+            </div>
+
+            <div class="form-group">
+              <label>Menu Highlights / Specials</label>
+              <input type="text" id="v-highlights" class="form-control" placeholder="Birria Tacos, Loaded Street Corn, Brisket Nachos" />
+            </div>
+
+            <div class="form-group">
+              <label>Order Ahead URL (Square, Toast, Clover — Optional)</label>
+              <input type="url" id="v-order-url" class="form-control" placeholder="https://your-truck.square.site" />
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+              <button class="btn btn-primary" onclick="saveVendorCheckIn(true)">🟢 Check In LIVE</button>
+              <button class="btn btn-secondary" onclick="saveVendorCheckIn(false)">⚫ Set Offline</button>
+            </div>
+
+            <button class="btn btn-amber btn-block" style="margin-top:10px;" onclick="copySocialCaption()">
+              📋 Copy Instagram / Facebook Check-In Post
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pro Tier Coming Soon Card -->
+      <div class="teaser-box">
+        <h3>⭐ Pro Tier for Trucks — Coming Soon</h3>
+        <p style="font-size:12px; color:var(--muted);">Level up your daily visibility across Huntsville when Pro launches:</p>
+        <ul class="teaser-list">
+          <li>Gold Featured Map Pin &amp; priority top placement in the Huntsville directory</li>
+          <li>Instant push notifications sent to local followers whenever you check in</li>
+          <li>Monthly analytics dashboard showing your map views &amp; direction clicks</li>
+        </ul>
+        <button class="btn btn-amber btn-block" id="waitlist-btn" onclick="joinProWaitlist()">
+          🙋 Join Pro Early-Access Waitlist
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 4. ADMIN CONSOLE ==================== -->
+    <section id="view-admin" class="view">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="font-size:18px;">🛡️ Backend Admin Console</h2>
+        <button class="btn btn-primary btn-sm" onclick="openAddTruckModal(true)">+ Add Truck</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-val" id="kpi-total">0</div><div class="kpi-lbl">Total Trucks</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-live">0</div><div class="kpi-lbl">Live on Map</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-verified">0</div><div class="kpi-lbl">Verified Owners</div></div>
+        <div class="kpi-card"><div class="kpi-val" style="color:var(--amber);" id="kpi-claims">0</div><div class="kpi-lbl">Pending Claims</div></div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:15px; margin-bottom:10px;">📋 Pending Ownership Claims</h3>
+        <div id="admin-claims-list" style="font-size:13px; color:var(--muted);">No pending claims.</div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:15px; margin-bottom:10px;">🚚 Manage Listed Trucks</h3>
+        <div id="admin-trucks-list"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-map" onclick="switchTab('map')">
+      <span class="nav-ico">🗺️</span><span>Live Map</span>
+    </button>
+    <button class="nav-item" id="nav-list" onclick="switchTab('list')">
+      <span class="nav-ico">🚚</span><span>Trucks</span>
+    </button>
+    <button class="nav-item" id="nav-vendor" onclick="switchTab('vendor')">
+      <span class="nav-ico">📍</span><span>For Owners</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Truck Detail Drawer -->
+  <div class="modal-backdrop" id="modal-detail" onclick="if(event.target===this) closeModal('modal-detail')">
+    <div class="modal-sheet" id="detail-sheet-body"></div>
+  </div>
+
+  <!-- Claim This Truck Modal -->
+  <div class="modal-backdrop" id="modal-claim" onclick="if(event.target===this) closeModal('modal-claim')">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <h3 style="font-size:17px;">Claim &amp; Verify Your Truck</h3>
+        <button class="close-x" onclick="closeModal('modal-claim')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;" id="claim-truck-subtitle"></p>
+      <input type="hidden" id="claim-truck-id" />
+      <div class="form-group">
+        <label>Your Name &amp; Role</label>
+        <input type="text" id="claim-name" class="form-control" placeholder="e.g., Jordan Smith — Owner" />
+      </div>
+      <div class="form-group">
+        <label>Email or Phone Number</label>
+        <input type="text" id="claim-contact" class="form-control" placeholder="jordan@truck.com or (256) 555-0199" />
+      </div>
+      <div class="form-group">
+        <label>Instagram / Facebook Handle (for quick verification)</label>
+        <input type="text" id="claim-social" class="form-control" placeholder="@yourtruckhsv" />
+      </div>
+      <div class="form-group">
+        <label>Madison County Health Permit # (Optional)</label>
+        <input type="text" id="claim-permit" class="form-control" placeholder="MFU-2026-XXXX" />
+      </div>
+      <button class="btn btn-primary btn-block" onclick="submitClaim()">Submit Verification Request</button>
+    </div>
+  </div>
+
+  <!-- Add / Pre-Seed Truck Modal -->
+  <div class="modal-backdrop" id="modal-add-truck" onclick="if(event.target===this) closeModal('modal-add-truck')">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <h3 style="font-size:17px;" id="add-modal-title">Add Food Truck Listing</h3>
+        <button class="close-x" onclick="closeModal('modal-add-truck')">✕</button>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Truck Name</label>
+          <input type="text" id="new-name" class="form-control" placeholder="e.g., Rocket City Tacos" />
+        </div>
+        <div class="form-group">
+          <label>Emoji Icon</label>
+          <input type="text" id="new-emoji" class="form-control" value="🌮" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Cuisine Category</label>
+          <select id="new-cuisine" class="form-control">
+            <option value="Tacos">Tacos &amp; Mexican</option>
+            <option value="BBQ">BBQ &amp; Smoked Meats</option>
+            <option value="Burgers">Burgers &amp; Sandwiches</option>
+            <option value="Coffee">Coffee, Bakery &amp; Sweets</option>
+            <option value="Fusion">Asian / Fusion / Bowls</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Instagram Handle</label>
+          <input type="text" id="new-insta" class="form-control" placeholder="@rocketcitytacos" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Default / Current Huntsville Spot</label>
+        <input type="text" id="new-loc" class="form-control" placeholder="MidCity District - 5909 University Dr" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Latitude (Huntsville ~34.73)</label>
+          <input type="number" step="any" id="new-lat" class="form-control" value="34.7304" />
+        </div>
+        <div class="form-group">
+          <label>Longitude (Huntsville ~-86.58)</label>
+          <input type="number" step="any" id="new-lng" class="form-control" value="-86.5861" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Menu Highlights</label>
+        <input type="text" id="new-highlights" class="form-control" placeholder="Street Tacos, Quesabirria, Elote" />
+      </div>
+      <div class="form-group">
+        <label>Order Ahead Link (Optional)</label>
+        <input type="url" id="new-order" class="form-control" placeholder="https://..." />
+      </div>
+      <button class="btn btn-primary btn-block" onclick="createTruckListing()">Save Truck to Database</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. SUPABASE CONFIGURATION (YOUR LIVE PROJECT)
+    // =========================================================
+    const SUPABASE_URL = 'https://wljcgpszepyysnxzzync.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_AF_en9bJ1rqK7z766WFlbA_rO4942w_';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // Change this Admin PIN before sharing widely
+    const ADMIN_PIN = '2560';
+    let isAdminUnlocked = false;
+    let isAdminAdding = false;
+
+    // App State
+    let allTrucks = [];
+    let allClaims = [];
+    let currentFilter = 'ALL';
+    let currentUser = null;
+
+    // =========================================================
+    // 2. INITIALIZE LEAFLET + OPENSTREETMAP + MARKERCLUSTER
+    // =========================================================
+    const map = L.map('hsv-map', { zoomControl: true }).setView([34.7304, -86.5861], 12);
+
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  referrerPolicy: 'strict-origin-when-cross-origin',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+    const clusterGroup = L.markerClusterGroup({
+      spiderfyOnMaxZoom: true,
+      showCoverageOnHover: false,
+      maxClusterRadius: 45
+    });
+    map.addLayer(clusterGroup);
+
+    function resetMetroView() {
+      map.setView([34.7304, -86.5861], 12);
+    }
+
+    function centerOnUser() {
+      if (!navigator.geolocation) {
+        showToast('Geolocation is not supported by your browser');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const { latitude, longitude } = pos.coords;
+          map.setView([latitude, longitude], 14);
+          L.circleMarker([latitude, longitude], {
+            radius: 8, fillColor: '#3b82f6', color: '#fff', weight: 2, fillOpacity: 1
+          }).addTo(map).bindPopup('You are here').openPopup();
+        },
+        () => showToast('Enable location permissions to center near you')
+      );
+    }
+
+    // =========================================================
+    // 3. LOAD DATA FROM SUPABASE
+    // =========================================================
+    async function loadTrucks() {
+      const { data, error } = await sb
+        .from('trucks')
+        .select('*')
+        .neq('status', 'suspended')
+        .order('is_featured', { ascending: false })
+        .order('is_live', { ascending: false })
+        .order('name', { ascending: true });
+
+      if (error) {
+        console.error('Supabase fetch error:', error);
+        showToast('Error loading trucks: ' + error.message);
+        return;
+      }
+
+      allTrucks = data || [];
+      const liveCount = allTrucks.filter(t => t.is_live).length;
+      document.getElementById('live-count-pill').textContent = `${liveCount} Live`;
+
+      renderMapMarkers();
+      renderDirectory();
+      populateVendorSelect();
+      if (isAdminUnlocked) renderAdminPanel();
+    }
+
+    function renderMapMarkers() {
+      clusterGroup.clearLayers();
+
+      allTrucks.forEach(truck => {
+        if (!truck.is_live || !truck.lat || !truck.lng) return;
+
+        const icon = L.divIcon({
+          className: 'custom-pin-wrap',
+          html: `<div class="truck-pin ${truck.is_featured ? 'featured' : ''}">${escapeHtml(truck.emoji || '🚚')}</div>`,
+          iconSize: [40, 40],
+          iconAnchor: [20, 20]
+        });
+
+        const marker = L.marker([truck.lat, truck.lng], { icon });
+        marker.on('click', () => openTruckDetail(truck.id));
+        clusterGroup.addLayer(marker);
+      });
+    }
+
+    // =========================================================
+    // 4. DIRECTORY & DETAIL DRAWER
+    // =========================================================
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderDirectory();
+    }
+
+    function renderDirectory() {
+      const container = document.getElementById('directory-list');
+      const query = (document.getElementById('search-box').value || '').toLowerCase().trim();
+
+      const filtered = allTrucks.filter(t => {
+        if (currentFilter === 'LIVE' && !t.is_live) return false;
+        if (currentFilter !== 'ALL' && currentFilter !== 'LIVE' && !(t.cuisine || '').toLowerCase().includes(currentFilter.toLowerCase())) {
+          return false;
+        }
+        if (!query) return true;
+        const haystack = `${t.name} ${t.cuisine} ${t.location_name || ''} ${t.highlights || ''}`.toLowerCase();
+        return haystack.includes(query);
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">No food trucks match your filter right now.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(t => {
+        const statusBadge = t.is_live
+          ? `<span class="badge badge-live">● Live Today</span>`
+          : (t.status === 'unclaimed'
+              ? `<span class="badge badge-unclaimed">Unclaimed</span>`
+              : `<span class="badge badge-offline">Offline</span>`);
+
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}`;
+
+        return `
+          <div class="card">
+            <div class="card-header">
+              <div class="truck-title-row">
+                <div class="truck-avatar">${escapeHtml(t.emoji || '🚚')}</div>
+                <div>
+                  <div class="truck-name">${escapeHtml(t.name)}</div>
+                  <div class="truck-meta">${escapeHtml(t.cuisine)} ${t.hours_today ? '• ' + escapeHtml(t.hours_today) : ''}</div>
+                </div>
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="location-line">📍 ${escapeHtml(t.location_name || 'Huntsville Metro')}</div>
+            ${t.highlights ? `<div class="card-body">${escapeHtml(t.highlights)}</div>` : ''}
+            <div class="card-actions">
+              <button class="btn btn-secondary btn-sm" onclick="focusTruckOnMap('${t.id}')">🗺️ Show on Map</button>
+              <a class="btn btn-primary btn-sm" href="${mapsUrl}" target="_blank" rel="noopener">🧭 Directions</a>
+              ${t.order_url ? `<a class="btn btn-amber btn-sm" href="${escapeHtml(t.order_url)}" target="_blank" rel="noopener">🛍️ Order Ahead</a>` : ''}
+              ${t.status === 'unclaimed' ? `<button class="btn btn-secondary btn-sm" onclick="openClaimModal('${t.id}')">Claim listing →</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function focusTruckOnMap(id) {
+      const truck = allTrucks.find(t => t.id === id);
+      if (!truck) return;
+      switchTab('map');
+      setTimeout(() => {
+        map.invalidateSize();
+        map.setView([truck.lat, truck.lng], 16);
+        openTruckDetail(id);
+      }, 100);
+    }
+
+    async function openTruckDetail(id) {
+      const t = allTrucks.find(item => item.id === id);
+      if (!t) return;
+
+      // Increment view counter in background
+      sb.rpc('increment_truck_views', { truck_uuid: id }).then(() => {});
+
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}`;
+      const body = document.getElementById('detail-sheet-body');
+      body.innerHTML = `
+        <div class="modal-top">
+          <div class="truck-title-row">
+            <div class="truck-avatar">${escapeHtml(t.emoji || '🚚')}</div>
+            <div>
+              <h3 style="font-size:18px;">${escapeHtml(t.name)}</h3>
+              <div class="truck-meta">${escapeHtml(t.cuisine)} ${t.instagram_handle ? '• ' + escapeHtml(t.instagram_handle) : ''}</div>
+            </div>
+          </div>
+          <button class="close-x" onclick="closeModal('modal-detail')">✕</button>
+        </div>
+        <div class="location-line">📍 ${escapeHtml(t.location_name || 'Huntsville, AL')}</div>
+        ${t.address ? `<div class="truck-meta" style="margin-top:2px;">${escapeHtml(t.address)}</div>` : ''}
+        ${t.hours_today ? `<div class="truck-meta" style="margin-top:6px; color:#6ee7b7;">🕒 Today: ${escapeHtml(t.hours_today)}</div>` : ''}
+        ${t.highlights ? `<p class="card-body" style="margin-top:12px;">${escapeHtml(t.highlights)}</p>` : ''}
+        <div class="card-actions" style="margin-top:16px;">
+          <a class="btn btn-primary" style="flex:1;" href="${mapsUrl}" target="_blank" rel="noopener">🧭 Get Directions</a>
+          ${t.order_url ? `<a class="btn btn-amber" style="flex:1;" href="${escapeHtml(t.order_url)}" target="_blank" rel="noopener">🛍️ Order Ahead</a>` : ''}
+        </div>
+        ${t.status === 'unclaimed' ? `
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:12px; color:var(--muted);">Own or manage this truck?</span>
+            <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-detail'); openClaimModal('${t.id}')">Claim This Truck</button>
+          </div>
+        ` : ''}
+      `;
+      document.getElementById('modal-detail').classList.add('open');
+    }
+
+    // =========================================================
+    // 5. CLAIM & ADD TRUCK FLOWS
+    // =========================================================
+    function openClaimModal(truckId) {
+      const t = allTrucks.find(x => x.id === truckId);
+      if (!t) return;
+      document.getElementById('claim-truck-id').value = truckId;
+      document.getElementById('claim-truck-subtitle').textContent = `Verify ownership for ${t.name} to unlock live GPS check-ins.`;
+      document.getElementById('modal-claim').classList.add('open');
+    }
+
+    async function submitClaim() {
+      const truck_id = document.getElementById('claim-truck-id').value;
+      const applicant_name = document.getElementById('claim-name').value.trim();
+      const contact_info = document.getElementById('claim-contact').value.trim();
+      const social_handle = document.getElementById('claim-social').value.trim();
+      const permit_info = document.getElementById('claim-permit').value.trim();
+
+      if (!applicant_name || !contact_info) {
+        showToast('Please enter your name and contact email/phone');
+        return;
+      }
+
+      const { error } = await sb.from('claims').insert([{
+        truck_id, applicant_name, contact_info, social_handle, permit_info
+      }]);
+
+      if (error) {
+        showToast('Error submitting claim: ' + error.message);
+        return;
+      }
+
+      closeModal('modal-claim');
+      showToast('Claim submitted! We will verify and activate your owner login shortly.');
+    }
+
+    function openAddTruckModal(fromAdmin) {
+      isAdminAdding = fromAdmin;
+      document.getElementById('add-modal-title').textContent = fromAdmin
+        ? 'Admin: Add / Pre-Seed Huntsville Truck'
+        : 'Submit Your Food Truck';
+      document.getElementById('modal-add-truck').classList.add('open');
+    }
+
+    async function createTruckListing() {
+      const name = document.getElementById('new-name').value.trim();
+      if (!name) { showToast('Truck name is required'); return; }
+
+      const payload = {
+        name,
+        emoji: document.getElementById('new-emoji').value.trim() || '🚚',
+        cuisine: document.getElementById('new-cuisine').value,
+        instagram_handle: document.getElementById('new-insta').value.trim(),
+        location_name: document.getElementById('new-loc').value.trim() || 'Huntsville, AL',
+        lat: parseFloat(document.getElementById('new-lat').value) || 34.7304,
+        lng: parseFloat(document.getElementById('new-lng').value) || -86.5861,
+        highlights: document.getElementById('new-highlights').value.trim(),
+        order_url: document.getElementById('new-order').value.trim(),
+        status: isAdminAdding ? 'verified' : 'unclaimed',
+        is_live: isAdminAdding
+      };
+
+      const { error } = await sb.from('trucks').insert([payload]);
+      if (error) {
+        showToast('Could not save truck: ' + error.message);
+        return;
+      }
+
+      closeModal('modal-add-truck');
+      showToast(`${name} added to Huntsville directory!`);
+      loadTrucks();
+    }
+
+    // =========================================================
+    // 6. VENDOR AUTH & LIVE CHECK-IN
+    // =========================================================
+    async function initAuth() {
+      const { data: { session } } = await sb.auth.getSession();
+      handleAuthState(session);
+      sb.auth.onAuthStateChange((_event, session) => handleAuthState(session));
+    }
+
+    function handleAuthState(session) {
+      currentUser = session?.user || null;
+      const authBox = document.getElementById('vendor-auth-box');
+      const dash = document.getElementById('vendor-dashboard');
+      if (currentUser) {
+        authBox.style.display = 'none';
+        dash.style.display = 'block';
+        document.getElementById('vendor-user-label').textContent = `Signed in as ${currentUser.email}`;
+        populateVendorSelect();
+      } else {
+        authBox.style.display = 'block';
+        dash.style.display = 'none';
+      }
+    }
+
+    async function sendVendorMagicLink() {
+      const email = document.getElementById('vendor-email').value.trim();
+      if (!email) { showToast('Enter your email address first'); return; }
+      const { error } = await sb.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) showToast('Login error: ' + error.message);
+      else showToast('Magic login link sent! Check your email inbox.');
+    }
+
+    async function vendorSignOut() {
+      await sb.auth.signOut();
+      showToast('Signed out');
+    }
+
+    function populateVendorSelect() {
+      const sel = document.getElementById('vendor-truck-select');
+      if (!sel || !allTrucks.length) return;
+      sel.innerHTML = allTrucks.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+      populateVendorForm();
+    }
+
+    function populateVendorForm() {
+      const id = document.getElementById('vendor-truck-select').value;
+      const t = allTrucks.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('v-location-name').value = t.location_name || '';
+      document.getElementById('v-lat').value = t.lat || 34.7304;
+      document.getElementById('v-lng').value = t.lng || -86.5861;
+      document.getElementById('v-hours').value = t.hours_today || '';
+      document.getElementById('v-highlights').value = t.highlights || '';
+      document.getElementById('v-order-url').value = t.order_url || '';
+    }
+
+    function applyPresetSpot() {
+      const val = document.getElementById('preset-spot').value;
+      if (!val) return;
+      const [coords, spotName] = val.split('|');
+      const [lat, lng] = coords.split(',');
+      document.getElementById('v-lat').value = lat;
+      document.getElementById('v-lng').value = lng;
+      document.getElementById('v-location-name').value = spotName;
+    }
+
+    function useDeviceGPS() {
+      if (!navigator.geolocation) { showToast('GPS unavailable'); return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('v-lat').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('v-lng').value = pos.coords.longitude.toFixed(6);
+        showToast('GPS coordinates captured!');
+      }, () => showToast('Allow location access to use GPS check-in'));
+    }
+
+    async function saveVendorCheckIn(setLive) {
+      const id = document.getElementById('vendor-truck-select').value;
+      if (!id) return;
+
+      const updates = {
+        location_name: document.getElementById('v-location-name').value.trim(),
+        lat: parseFloat(document.getElementById('v-lat').value),
+        lng: parseFloat(document.getElementById('v-lng').value),
+        hours_today: document.getElementById('v-hours').value.trim(),
+        highlights: document.getElementById('v-highlights').value.trim(),
+        order_url: document.getElementById('v-order-url').value.trim(),
+        is_live: setLive,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await sb.from('trucks').update(updates).eq('id', id);
+      if (error) { showToast('Update failed: ' + error.message); return; }
+
+      showToast(setLive ? '🟢 You are LIVE on the Huntsville map!' : 'Set to offline');
+      loadTrucks();
+    }
+
+    function copySocialCaption() {
+      const id = document.getElementById('vendor-truck-select').value;
+      const t = allTrucks.find(x => x.id === id);
+      const loc = document.getElementById('v-location-name').value || 'Huntsville';
+      const hrs = document.getElementById('v-hours').value || 'today';
+      const text = `${t?.emoji || '🚚'} ${t?.name || 'We'} are parked LIVE at ${loc} (${hrs})! Find us on the live Huntsville food truck map: ${window.location.origin}`;
+      navigator.clipboard?.writeText(text);
+      showToast('Social check-in caption copied to clipboard!');
+    }
+
+    function joinProWaitlist() {
+      const btn = document.getElementById('waitlist-btn');
+      btn.textContent = '✓ On the Pro Early-Access List!';
+      btn.disabled = true;
+      showToast('Added to the Huntsville Pro early-access list!');
+    }
+
+    // =========================================================
+    // 7. ADMIN CONSOLE
+    // =========================================================
+    function openAdminGate() {
+      if (isAdminUnlocked) {
+        switchTab('admin');
+        renderAdminPanel();
+        return;
+      }
+      const entered = prompt('Enter Admin PIN:');
+      if (entered === ADMIN_PIN) {
+        isAdminUnlocked = true;
+        switchTab('admin');
+        renderAdminPanel();
+      } else if (entered !== null) {
+        showToast('Incorrect Admin PIN');
+      }
+    }
+
+    async function renderAdminPanel() {
+      document.getElementById('kpi-total').textContent = allTrucks.length;
+      document.getElementById('kpi-live').textContent = allTrucks.filter(t => t.is_live).length;
+      document.getElementById('kpi-verified').textContent = allTrucks.filter(t => t.status === 'verified').length;
+
+      const { data: claims } = await sb.from('claims').select('*').eq('status', 'pending').order('created_at', { ascending: false });
+      allClaims = claims || [];
+      document.getElementById('kpi-claims').textContent = allClaims.length;
+
+      const claimsBox = document.getElementById('admin-claims-list');
+      if (!allClaims.length) {
+        claimsBox.innerHTML = 'No pending ownership claims.';
+      } else {
+        claimsBox.innerHTML = allClaims.map(c => {
+          const truck = allTrucks.find(t => t.id === c.truck_id);
+          return `
+            <div style="border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;">
+              <strong>${escapeHtml(truck?.name || 'Truck')}</strong> — ${escapeHtml(c.applicant_name)}<br/>
+              <span style="font-size:12px;">Contact: ${escapeHtml(c.contact_info)} | Social: ${escapeHtml(c.social_handle || 'N/A')} | Permit: ${escapeHtml(c.permit_info || 'N/A')}</span>
+              <div style="display:flex; gap:8px; margin-top:8px;">
+                <button class="btn btn-primary btn-sm" onclick="resolveClaim('${c.id}', '${c.truck_id}', 'approved')">Approve &amp; Verify</button>
+                <button class="btn btn-danger btn-sm" onclick="resolveClaim('${c.id}', '${c.truck_id}', 'rejected')">Reject</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const trucksBox = document.getElementById('admin-trucks-list');
+      trucksBox.innerHTML = allTrucks.map(t => `
+        <div style="border-bottom:1px solid var(--border); padding:10px 0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <div style="font-weight:700; font-size:14px;">${escapeHtml(t.emoji || '🚚')} ${escapeHtml(t.name)} <span style="font-size:11px; color:var(--muted);">(${t.status} • ${t.view_count || 0} views)</span></div>
+            <div style="font-size:12px; color:var(--muted);">${escapeHtml(t.location_name || 'No location')}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="adminToggleLive('${t.id}', ${!t.is_live})">${t.is_live ? 'Set Offline' : 'Set Live'}</button>
+            <button class="btn btn-danger btn-sm" onclick="adminDeleteTruck('${t.id}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function resolveClaim(claimId, truckId, decision) {
+      await sb.from('claims').update({ status: decision }).eq('id', claimId);
+      if (decision === 'approved') {
+        await sb.from('trucks').update({ status: 'verified' }).eq('id', truckId);
+      }
+      showToast(`Claim ${decision}`);
+      loadTrucks();
+    }
+
+    async function adminToggleLive(id, newState) {
+      await sb.from('trucks').update({ is_live: newState }).eq('id', id);
+      loadTrucks();
+    }
+
+    async function adminDeleteTruck(id) {
+      if (!confirm('Remove this truck from the database?')) return;
+      await sb.from('trucks').delete().eq('id', id);
+      loadTrucks();
+    }
+
+    // =========================================================
+    // 8. NAVIGATION & UTILITIES
+    // =========================================================
+    function switchTab(tab) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById(`view-${tab}`).classList.add('active');
+      const navBtn = document.getElementById(`nav-${tab}`);
+      if (navBtn) navBtn.classList.add('active');
+      if (tab === 'map') setTimeout(() => map.invalidateSize(), 80);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // Boot App
+    if (window.location.hash === '#admin') openAdminGate();
+    initAuth();
+    loadTrucks();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+  </script>
+</body>
+</html>
