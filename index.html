@@ -240,6 +240,32 @@
       color: #ffffff;
     }
 
+    /* Auth Segmented Toggle */
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 14px;
+    }
+    .auth-tab-btn {
+      background: transparent;
+      border: none;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .auth-tab-btn.active {
+      background: var(--surface);
+      color: var(--navy-dark);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
     /* Cards */
     .card {
       background: var(--surface);
@@ -515,20 +541,32 @@
       <div class="card">
         <h2 style="font-size:18px; color:var(--navy-dark); margin-bottom:4px;">🚚 Food Truck Owner Portal</h2>
         <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
-          Sign in with a 1-tap email magic link to update your live Huntsville location, hours, and direct Order Ahead link (always 0% commission).
+          Sign in to update your live Huntsville location, hours, and direct Order Ahead link (always 0% commission).
         </p>
 
+        <!-- Email + Password Auth Box -->
         <div id="vendor-auth-box">
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab-btn active" id="tab-signin" onclick="setAuthMode('signin')">Sign In</button>
+            <button type="button" class="auth-tab-btn" id="tab-signup" onclick="setAuthMode('signup')">Create Owner Account</button>
+          </div>
+
           <div class="form-group">
             <label>Owner Email Address</label>
             <input type="email" id="vendor-email" class="form-control" placeholder="you@yourfoodtruck.com" />
           </div>
-          <button class="btn btn-primary btn-block" onclick="sendVendorMagicLink()">✉️ Send 1-Tap Login Link</button>
-          <p style="font-size:12px; color:var(--muted); margin-top:10px; text-align:center;">
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="vendor-password" class="form-control" placeholder="Minimum 6 characters" />
+          </div>
+          <button class="btn btn-primary btn-block" id="vendor-auth-submit" onclick="submitVendorAuth()">Sign In to Owner Portal</button>
+
+          <p style="font-size:12px; color:var(--muted); margin-top:12px; text-align:center;">
             Don't see your truck listed yet? <a href="#" style="color:var(--red); font-weight:700;" onclick="openAddTruckModal(false); return false;">Submit your truck here</a>.
           </p>
         </div>
 
+        <!-- Logged-In Vendor Dashboard -->
         <div id="vendor-dashboard" style="display:none;">
           <div style="display:flex; justify-content:space-between; align-items:center; background:var(--navy-soft); border:1px solid #bfdbfe; padding:10px 12px; border-radius:10px; margin-bottom:14px;">
             <span style="font-size:12px; color:var(--navy-dark); font-weight:700;" id="vendor-user-label">Signed in</span>
@@ -890,6 +928,7 @@
     const FALLBACK_ADMIN_PIN = '2560';
     let isAdminUnlocked = false;
     let isAdminAdding = false;
+    let authMode = 'signin';
 
     let allTrucks = [];
     let allClaims = [];
@@ -1170,8 +1209,16 @@
     }
 
     // =========================================================
-    // 6. VENDOR AUTH & LIVE CHECK-IN
+    // 6. VENDOR EMAIL + PASSWORD AUTH & LIVE CHECK-IN
     // =========================================================
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('tab-signin').classList.toggle('active', mode === 'signin');
+      document.getElementById('tab-signup').classList.toggle('active', mode === 'signup');
+      document.getElementById('vendor-auth-submit').textContent =
+        mode === 'signin' ? 'Sign In to Owner Portal' : 'Create Owner Account';
+    }
+
     async function initAuth() {
       const { data: { session } } = await sb.auth.getSession();
       handleAuthState(session);
@@ -1193,15 +1240,43 @@
       }
     }
 
-    async function sendVendorMagicLink() {
+    async function submitVendorAuth() {
       const email = document.getElementById('vendor-email').value.trim();
-      if (!email) { showToast('Enter your email address first'); return; }
-      const { error } = await sb.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: window.location.origin + window.location.pathname }
-      });
-      if (error) showToast('Login error: ' + error.message);
-      else showToast('Magic login link sent! Check your email inbox.');
+      const password = document.getElementById('vendor-password').value;
+
+      if (!email || !password) {
+        showToast('Enter both your email address and password');
+        return;
+      }
+      if (password.length < 6) {
+        showToast('Password must be at least 6 characters');
+        return;
+      }
+
+      const btn = document.getElementById('vendor-auth-submit');
+      btn.disabled = true;
+
+      if (authMode === 'signup') {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        btn.disabled = false;
+        if (error) {
+          showToast('Sign up error: ' + error.message);
+          return;
+        }
+        if (data.session) {
+          showToast('Account created! Welcome to the Owner Portal.');
+        } else {
+          showToast('Account created! Toggle "Confirm email" off in Supabase to sign in immediately.');
+        }
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        btn.disabled = false;
+        if (error) {
+          showToast('Sign in failed: ' + error.message);
+          return;
+        }
+        showToast('Signed in!');
+      }
     }
 
     async function vendorSignOut() {
