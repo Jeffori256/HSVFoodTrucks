@@ -721,7 +721,19 @@
         <div id="admin-trucks-list"></div>
       </div>
 
-      <!-- Admin Password / Security Card -->
+      <!-- Registered Owner Accounts & Password Reset Card -->
+      <div class="card" style="border-top: 3px solid var(--red);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <h3 style="font-size:15px; color:var(--navy-dark);">👤 Registered Owner Accounts</h3>
+          <button class="btn btn-secondary btn-sm" onclick="loadRegisteredUsers()">↻ Refresh Users</button>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+          Passwords are encrypted in Supabase Auth and cannot be viewed in plain text, but you can set a new temporary password for any registered owner below.
+        </p>
+        <div id="admin-users-list" style="font-size:13px; color:var(--muted);">Loading registered accounts...</div>
+      </div>
+
+      <!-- Admin Console Password Card -->
       <div class="card" style="border-top: 3px solid var(--navy);">
         <h3 style="font-size:15px; color:var(--navy-dark); margin-bottom:4px;">🔐 Admin Console Password</h3>
         <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
@@ -763,7 +775,7 @@
     <div class="modal-sheet" id="detail-sheet-body"></div>
   </div>
 
-  <!-- Pick Unclaimed Truck to Claim Modal (triggered from Owner Portal) -->
+  <!-- Pick Unclaimed Truck to Claim Modal -->
   <div class="modal-backdrop" id="modal-claim-picker" onclick="if(event.target===this) closeModal('modal-claim-picker')">
     <div class="modal-sheet">
       <div class="modal-top">
@@ -985,6 +997,26 @@
     </div>
   </div>
 
+  <!-- Admin Reset User Password Modal -->
+  <div class="modal-backdrop" id="modal-reset-user-pw" onclick="if(event.target===this) closeModal('modal-reset-user-pw')">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <h3 style="font-size:17px; color:var(--navy-dark);">🔑 Set New Password for Owner</h3>
+        <button class="close-x" onclick="closeModal('modal-reset-user-pw')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;" id="reset-user-email-label"></p>
+      <input type="hidden" id="reset-user-id" />
+      <div class="form-group">
+        <label>New Temporary Password (Min 6 characters)</label>
+        <input type="text" id="reset-user-new-pw" class="form-control" placeholder="e.g., RocketCity2026!" />
+        <span class="form-hint">Share this temporary password with the truck owner so they can sign in immediately.</span>
+      </div>
+      <button class="btn btn-red btn-block" id="reset-user-submit-btn" onclick="submitAdminUserPasswordReset()">
+        Update Owner Password
+      </button>
+    </div>
+  </div>
+
   <script>
     // =========================================================
     // 1. SUPABASE CONFIGURATION
@@ -994,6 +1026,7 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const FALLBACK_ADMIN_PIN = '2560';
+    let verifiedAdminPassword = null;
     let isAdminUnlocked = false;
     let isAdminAdding = false;
     let authMode = 'signin';
@@ -1303,7 +1336,6 @@
         return;
       }
 
-      // If submitted by a logged-in owner, also create a pending claim so Admin sees it to verify
       if (!isAdminAdding && insertedTruck) {
         await sb.from('claims').insert([{
           truck_id: insertedTruck.id,
@@ -1404,7 +1436,6 @@
       const ownedControls = document.getElementById('vendor-owned-controls');
       if (!sel || !currentUser) return;
 
-      // STRICT FILTER: Only show trucks owned by this authenticated user ID
       const myTrucks = allTrucks.filter(t => t.owner_id === currentUser.id && t.status !== 'suspended');
 
       if (!myTrucks.length) {
@@ -1495,7 +1526,7 @@
     }
 
     // =========================================================
-    // 7. ADMIN CONSOLE (FULL TRUCK EDITING + DB PASSWORD)
+    // 7. ADMIN CONSOLE (TRUCK EDITING, USERS & PASSWORD RESET)
     // =========================================================
     async function fetchAdminPassword() {
       const { data, error } = await sb
@@ -1521,6 +1552,7 @@
 
       const activePin = await fetchAdminPassword();
       if (entered === activePin) {
+        verifiedAdminPassword = entered;
         isAdminUnlocked = true;
         switchTab('admin');
         renderAdminPanel();
@@ -1551,6 +1583,7 @@
         return;
       }
 
+      verifiedAdminPassword = p1;
       document.getElementById('admin-new-pass').value = '';
       document.getElementById('admin-confirm-pass').value = '';
       showToast('🔐 Admin password updated!');
@@ -1604,6 +1637,95 @@
           </div>
         </div>
       `).join('');
+
+      loadRegisteredUsers();
+    }
+
+    async function loadRegisteredUsers() {
+      const usersBox = document.getElementById('admin-users-list');
+      if (!usersBox || !verifiedAdminPassword) return;
+      usersBox.innerHTML = 'Loading registered owner accounts...';
+
+      const { data, error } = await sb.functions.invoke('admin-users', {
+        body: { adminPassword: verifiedAdminPassword, action: 'list' }
+      });
+
+      if (error || data?.error) {
+        usersBox.innerHTML = `<div style="color:var(--amber); font-size:12px;">
+          Could not load users (${escapeHtml(data?.error || error?.message || 'Edge Function not deployed yet')}). Make sure the <strong>admin-users</strong> Edge Function is deployed in Supabase.
+        </div>`;
+        return;
+      }
+
+      const users = data?.users || [];
+      if (!users.length) {
+        usersBox.innerHTML = 'No registered owner accounts yet.';
+        return;
+      }
+
+      usersBox.innerHTML = users.map(u => {
+        const ownedTrucks = allTrucks
+          .filter(t => t.owner_id === u.id)
+          .map(t => t.name)
+          .join(', ');
+
+        return `
+          <div style="border-bottom:1px solid var(--border); padding:10px 0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <div style="font-weight:700; font-size:14px; color:var(--navy-dark);">${escapeHtml(u.email)}</div>
+              <div style="font-size:11px; color:var(--muted);">
+                ${ownedTrucks ? '🚚 Linked Truck: <strong>' + escapeHtml(ownedTrucks) + '</strong>' : 'No truck linked yet'}
+                • ID: ${escapeHtml(u.id.slice(0, 8))}...
+              </div>
+            </div>
+            <button class="btn btn-amber btn-sm" onclick="openResetUserPwModal('${u.id}', '${encodeURIComponent(u.email || '')}')">
+              🔑 Reset Password
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openResetUserPwModal(userId, encodedEmail) {
+      document.getElementById('reset-user-id').value = userId;
+      document.getElementById('reset-user-email-label').textContent =
+        `Set a new password for ${decodeURIComponent(encodedEmail)}:`;
+      document.getElementById('reset-user-new-pw').value = '';
+      document.getElementById('modal-reset-user-pw').classList.add('open');
+    }
+
+    async function submitAdminUserPasswordReset() {
+      const userId = document.getElementById('reset-user-id').value;
+      const newPassword = document.getElementById('reset-user-new-pw').value.trim();
+
+      if (!newPassword || newPassword.length < 6) {
+        showToast('New password must be at least 6 characters');
+        return;
+      }
+
+      const btn = document.getElementById('reset-user-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+
+      const { data, error } = await sb.functions.invoke('admin-users', {
+        body: {
+          adminPassword: verifiedAdminPassword,
+          action: 'reset_password',
+          userId,
+          newPassword
+        }
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Update Owner Password';
+
+      if (error || data?.error) {
+        showToast('Reset failed: ' + (data?.error || error?.message));
+        return;
+      }
+
+      closeModal('modal-reset-user-pw');
+      showToast('🔑 Owner password updated!');
     }
 
     function openEditTruckModal(id) {
