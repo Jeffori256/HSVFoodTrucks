@@ -313,6 +313,26 @@
       line-height: 1.4;
     }
 
+    /* Onboarding Box when logged-in owner has no assigned truck yet */
+    .owner-onboarding-box {
+      background: var(--navy-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 6px;
+    }
+    .owner-onboarding-box h3 {
+      font-size: 15px;
+      color: var(--navy-dark);
+      margin-bottom: 6px;
+    }
+    .owner-onboarding-box p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
     /* Buttons */
     .btn {
       border: none;
@@ -541,7 +561,7 @@
       <div class="card">
         <h2 style="font-size:18px; color:var(--navy-dark); margin-bottom:4px;">🚚 Food Truck Owner Portal</h2>
         <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
-          Sign in to update your live Huntsville location, hours, and direct Order Ahead link (always 0% commission).
+          Sign in to manage your verified Huntsville food truck, update live GPS check-ins, and link your direct Order Ahead page (0% commission).
         </p>
 
         <!-- Email + Password Auth Box -->
@@ -573,69 +593,91 @@
             <button class="btn btn-secondary btn-sm" onclick="vendorSignOut()">Sign Out</button>
           </div>
 
-          <div class="form-group">
-            <label>Select Your Truck</label>
-            <select id="vendor-truck-select" class="form-control" onchange="populateVendorForm()"></select>
+          <!-- Shown when logged-in account has NO verified truck linked yet -->
+          <div id="vendor-no-trucks-box" class="owner-onboarding-box" style="display:none;">
+            <h3>No Verified Truck Linked to This Account Yet</h3>
+            <p>
+              To protect local truck owners from unauthorized edits, you can only check in for trucks verified to your account. Choose an option below to link or add your truck:
+            </p>
+            <div style="display:grid; gap:8px;">
+              <button class="btn btn-primary btn-block" onclick="openClaimPickerModal()">
+                ✅ Claim an Existing Listed Truck
+              </button>
+              <button class="btn btn-red btn-block" onclick="openAddTruckModal(false)">
+                ➕ Register a New Food Truck (Not Listed Yet)
+              </button>
+            </div>
+            <p style="font-size:11px; color:var(--muted); margin-top:10px; margin-bottom:0;">
+              Once approved by an admin, your truck appears automatically right here whenever you sign in.
+            </p>
           </div>
 
-          <div id="vendor-truck-editor">
+          <!-- Shown ONLY for trucks assigned to this owner's user ID -->
+          <div id="vendor-owned-controls" style="display:none;">
             <div class="form-group">
-              <label>Quick Huntsville Hub Preset (or use GPS below)</label>
-              <select id="preset-spot" class="form-control" onchange="applyPresetSpot()">
-                <option value="">-- Choose a regular Huntsville spot --</option>
-                <option value="34.7295,-86.5882|Big Spring Park (Downtown)|200 Church St SW, Huntsville">Big Spring Park (Downtown Rally)</option>
-                <option value="34.7405,-86.6661|MidCity District / The Camp|5909 University Dr, Huntsville">MidCity District / The Camp</option>
-                <option value="34.7192,-86.6143|Campus No. 805|2620 Clinton Ave W, Huntsville">Campus No. 805</option>
-                <option value="34.7115,-86.5978|Lowe Mill ARTS & Entertainment|2211 Seminole Dr SW, Huntsville">Lowe Mill ARTS &amp; Entertainment</option>
-                <option value="34.7351,-86.6780|Cummings Research Park (Explorer Blvd)|6880 Governors West, Huntsville">Cummings Research Park</option>
-                <option value="34.7562,-86.7453|Madison Hwy 72 / Clift Farm|8141 Hwy 72 W, Madison">Madison Hwy 72 / Clift Farm</option>
-              </select>
+              <label>Your Verified Truck</label>
+              <select id="vendor-truck-select" class="form-control" onchange="populateVendorForm()"></select>
             </div>
 
-            <div class="form-group">
-              <label>Current Spot Name</label>
-              <input type="text" id="v-location-name" class="form-control" placeholder="e.g., MidCity District - The Camp" />
-            </div>
-
-            <div class="form-row">
+            <div id="vendor-truck-editor">
               <div class="form-group">
-                <label>Latitude</label>
-                <input type="number" step="any" id="v-lat" class="form-control" />
+                <label>Quick Huntsville Hub Preset (or use GPS below)</label>
+                <select id="preset-spot" class="form-control" onchange="applyPresetSpot()">
+                  <option value="">-- Choose a regular Huntsville spot --</option>
+                  <option value="34.7295,-86.5882|Big Spring Park (Downtown)|200 Church St SW, Huntsville">Big Spring Park (Downtown Rally)</option>
+                  <option value="34.7405,-86.6661|MidCity District / The Camp|5909 University Dr, Huntsville">MidCity District / The Camp</option>
+                  <option value="34.7192,-86.6143|Campus No. 805|2620 Clinton Ave W, Huntsville">Campus No. 805</option>
+                  <option value="34.7115,-86.5978|Lowe Mill ARTS & Entertainment|2211 Seminole Dr SW, Huntsville">Lowe Mill ARTS &amp; Entertainment</option>
+                  <option value="34.7351,-86.6780|Cummings Research Park (Explorer Blvd)|6880 Governors West, Huntsville">Cummings Research Park</option>
+                  <option value="34.7562,-86.7453|Madison Hwy 72 / Clift Farm|8141 Hwy 72 W, Madison">Madison Hwy 72 / Clift Farm</option>
+                </select>
               </div>
+
               <div class="form-group">
-                <label>Longitude</label>
-                <input type="number" step="any" id="v-lng" class="form-control" />
+                <label>Current Spot Name</label>
+                <input type="text" id="v-location-name" class="form-control" placeholder="e.g., MidCity District - The Camp" />
               </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Latitude</label>
+                  <input type="number" step="any" id="v-lat" class="form-control" />
+                </div>
+                <div class="form-group">
+                  <label>Longitude</label>
+                  <input type="number" step="any" id="v-lng" class="form-control" />
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-secondary btn-block" style="margin-bottom:12px;" onclick="useDeviceGPS()">
+                📍 Fill Coordinates From My Current GPS
+              </button>
+
+              <div class="form-group">
+                <label>Today's Hours (e.g., 11:00 AM – 2:30 PM)</label>
+                <input type="text" id="v-hours" class="form-control" placeholder="11:00 AM – 2:30 PM" />
+              </div>
+
+              <div class="form-group">
+                <label>Menu Highlights / Specials</label>
+                <input type="text" id="v-highlights" class="form-control" placeholder="Birria Tacos, Loaded Street Corn, Brisket Nachos" />
+              </div>
+
+              <div class="form-group">
+                <label>Direct Order Ahead URL (0% Commission)</label>
+                <input type="url" id="v-order-url" class="form-control" placeholder="https://your-truck.square.site or Toast / Clover link" />
+                <span class="form-hint">We never take a cut or charge fees—diners go straight to your own checkout.</span>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+                <button class="btn btn-red" onclick="saveVendorCheckIn(true)">🟢 Check In LIVE</button>
+                <button class="btn btn-secondary" onclick="saveVendorCheckIn(false)">⚫ Set Offline</button>
+              </div>
+
+              <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="copySocialCaption()">
+                📋 Copy Instagram / Facebook Check-In Post
+              </button>
             </div>
-
-            <button type="button" class="btn btn-secondary btn-block" style="margin-bottom:12px;" onclick="useDeviceGPS()">
-              📍 Fill Coordinates From My Current GPS
-            </button>
-
-            <div class="form-group">
-              <label>Today's Hours (e.g., 11:00 AM – 2:30 PM)</label>
-              <input type="text" id="v-hours" class="form-control" placeholder="11:00 AM – 2:30 PM" />
-            </div>
-
-            <div class="form-group">
-              <label>Menu Highlights / Specials</label>
-              <input type="text" id="v-highlights" class="form-control" placeholder="Birria Tacos, Loaded Street Corn, Brisket Nachos" />
-            </div>
-
-            <div class="form-group">
-              <label>Direct Order Ahead URL (0% Commission)</label>
-              <input type="url" id="v-order-url" class="form-control" placeholder="https://your-truck.square.site or Toast / Clover link" />
-              <span class="form-hint">We never take a cut or charge fees—diners go straight to your own checkout.</span>
-            </div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
-              <button class="btn btn-red" onclick="saveVendorCheckIn(true)">🟢 Check In LIVE</button>
-              <button class="btn btn-secondary" onclick="saveVendorCheckIn(false)">⚫ Set Offline</button>
-            </div>
-
-            <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="copySocialCaption()">
-              📋 Copy Instagram / Facebook Check-In Post
-            </button>
           </div>
         </div>
       </div>
@@ -721,6 +763,23 @@
     <div class="modal-sheet" id="detail-sheet-body"></div>
   </div>
 
+  <!-- Pick Unclaimed Truck to Claim Modal (triggered from Owner Portal) -->
+  <div class="modal-backdrop" id="modal-claim-picker" onclick="if(event.target===this) closeModal('modal-claim-picker')">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <h3 style="font-size:17px; color:var(--navy-dark);">Select Your Truck to Claim</h3>
+        <button class="close-x" onclick="closeModal('modal-claim-picker')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">
+        Choose an unclaimed Huntsville truck below, or register a brand-new truck if yours isn't listed yet.
+      </p>
+      <div id="claim-picker-list" style="display:grid; gap:8px; margin-bottom:12px;"></div>
+      <button class="btn btn-red btn-block" onclick="closeModal('modal-claim-picker'); openAddTruckModal(false);">
+        ➕ My Truck Isn't Listed — Register New Truck
+      </button>
+    </div>
+  </div>
+
   <!-- Claim This Truck Modal -->
   <div class="modal-backdrop" id="modal-claim" onclick="if(event.target===this) closeModal('modal-claim')">
     <div class="modal-sheet">
@@ -740,8 +799,9 @@
         <input type="text" id="claim-name" class="form-control" placeholder="e.g., Jordan Smith — Owner" />
       </div>
       <div class="form-group">
-        <label>Email or Phone Number</label>
-        <input type="text" id="claim-contact" class="form-control" placeholder="jordan@truck.com or (256) 555-0199" />
+        <label>Account Email (Links Truck to Your Owner Login)</label>
+        <input type="text" id="claim-contact" class="form-control" placeholder="jordan@truck.com" />
+        <span class="form-hint">Use the same email you sign in with under "For Owners" so approval links your truck automatically.</span>
       </div>
       <div class="form-group">
         <label>Instagram / Facebook Handle (for quick verification)</label>
@@ -767,6 +827,9 @@
         <h3 style="font-size:17px; color:var(--navy-dark);" id="add-modal-title">Add Food Truck Listing</h3>
         <button class="close-x" onclick="closeModal('modal-add-truck')">✕</button>
       </div>
+      <p id="add-modal-note" style="font-size:12px; color:var(--muted); margin-bottom:12px; display:none;">
+        New owner submissions are saved as pending verification and automatically linked to your account once approved.
+      </p>
       <div class="form-row">
         <div class="form-group">
           <label>Truck Name</label>
@@ -913,6 +976,11 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label>Assigned Owner User ID (Auto-filled on Claim Approval)</label>
+        <input type="text" id="edit-owner-id" class="form-control" placeholder="Leave blank if unclaimed" />
+      </div>
+
       <button class="btn btn-primary btn-block" onclick="saveAdminTruckEdit()">Save All Changes</button>
     </div>
   </div>
@@ -998,7 +1066,7 @@
 
       renderMapMarkers(activeTrucks);
       renderDirectory(activeTrucks);
-      populateVendorSelect(activeTrucks);
+      populateVendorSelect();
       if (isAdminUnlocked) renderAdminPanel();
     }
 
@@ -1134,14 +1202,36 @@
     }
 
     // =========================================================
-    // 5. CLAIM & ADD TRUCK FLOWS
+    // 5. CLAIM & ADD TRUCK FLOWS (WITH ACCOUNT LINKING)
     // =========================================================
+    function openClaimPickerModal() {
+      const unclaimed = allTrucks.filter(t => t.status === 'unclaimed');
+      const list = document.getElementById('claim-picker-list');
+      if (!unclaimed.length) {
+        list.innerHTML = `<div style="font-size:13px; color:var(--muted);">All currently listed trucks are already claimed. Click below to register yours!</div>`;
+      } else {
+        list.innerHTML = unclaimed.map(t => `
+          <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+            <div>
+              <strong style="font-size:14px; color:var(--navy-dark);">${escapeHtml(t.emoji || '🚚')} ${escapeHtml(t.name)}</strong>
+              <div style="font-size:12px; color:var(--muted);">${escapeHtml(t.cuisine)}</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="closeModal('modal-claim-picker'); openClaimModal('${t.id}');">Select →</button>
+          </div>
+        `).join('');
+      }
+      document.getElementById('modal-claim-picker').classList.add('open');
+    }
+
     function openClaimModal(truckId) {
       const t = allTrucks.find(x => x.id === truckId);
       if (!t) return;
       document.getElementById('claim-truck-id').value = truckId;
       document.getElementById('claim-truck-subtitle').textContent = `Verify ownership for ${t.name} to unlock live GPS check-ins.`;
       document.getElementById('claim-order-url').value = t.order_url || '';
+      if (currentUser && currentUser.email) {
+        document.getElementById('claim-contact').value = currentUser.email;
+      }
       document.getElementById('modal-claim').classList.add('open');
     }
 
@@ -1154,13 +1244,21 @@
       const permit_info = document.getElementById('claim-permit').value.trim();
 
       if (!applicant_name || !contact_info) {
-        showToast('Please enter your name and contact email/phone');
+        showToast('Please enter your name and email address');
         return;
       }
 
-      const { error } = await sb.from('claims').insert([{
-        truck_id, applicant_name, contact_info, social_handle, order_url, permit_info
-      }]);
+      const payload = {
+        truck_id,
+        applicant_name,
+        contact_info,
+        social_handle,
+        order_url,
+        permit_info,
+        applicant_user_id: currentUser ? currentUser.id : null
+      };
+
+      const { error } = await sb.from('claims').insert([payload]);
 
       if (error) {
         showToast('Error submitting claim: ' + error.message);
@@ -1168,14 +1266,15 @@
       }
 
       closeModal('modal-claim');
-      showToast('Claim submitted! We will verify and activate your owner login shortly.');
+      showToast('Claim submitted! Once approved, your truck will appear in your Owner Portal.');
     }
 
     function openAddTruckModal(fromAdmin) {
       isAdminAdding = fromAdmin;
       document.getElementById('add-modal-title').textContent = fromAdmin
         ? 'Admin: Add / Pre-Seed Huntsville Truck'
-        : 'Submit Your Food Truck (Free)';
+        : 'Register a New Food Truck';
+      document.getElementById('add-modal-note').style.display = fromAdmin ? 'none' : 'block';
       document.getElementById('modal-add-truck').classList.add('open');
     }
 
@@ -1194,22 +1293,37 @@
         highlights: document.getElementById('new-highlights').value.trim(),
         order_url: document.getElementById('new-order').value.trim(),
         status: isAdminAdding ? 'verified' : 'unclaimed',
-        is_live: isAdminAdding
+        is_live: isAdminAdding,
+        owner_id: (!isAdminAdding && currentUser) ? currentUser.id : null
       };
 
-      const { error } = await sb.from('trucks').insert([payload]);
+      const { data: insertedTruck, error } = await sb.from('trucks').insert([payload]).select().single();
       if (error) {
         showToast('Could not save truck: ' + error.message);
         return;
       }
 
+      // If submitted by a logged-in owner, also create a pending claim so Admin sees it to verify
+      if (!isAdminAdding && insertedTruck) {
+        await sb.from('claims').insert([{
+          truck_id: insertedTruck.id,
+          applicant_name: currentUser ? currentUser.email : 'New Truck Submission',
+          contact_info: currentUser ? currentUser.email : 'Submitted via web form',
+          social_handle: payload.instagram_handle,
+          order_url: payload.order_url,
+          applicant_user_id: currentUser ? currentUser.id : null
+        }]);
+      }
+
       closeModal('modal-add-truck');
-      showToast(`${name} added to Huntsville directory!`);
+      showToast(isAdminAdding
+        ? `${name} added to Huntsville directory!`
+        : `${name} submitted! It will unlock in your portal once verified.`);
       loadTrucks();
     }
 
     // =========================================================
-    // 6. VENDOR EMAIL + PASSWORD AUTH & LIVE CHECK-IN
+    // 6. VENDOR EMAIL + PASSWORD AUTH & SCOPED LIVE CHECK-IN
     // =========================================================
     function setAuthMode(mode) {
       authMode = mode;
@@ -1264,7 +1378,7 @@
           return;
         }
         if (data.session) {
-          showToast('Account created! Welcome to the Owner Portal.');
+          showToast('Account created! Claim or register your truck below.');
         } else {
           showToast('Account created! Toggle "Confirm email" off in Supabase to sign in immediately.');
         }
@@ -1284,17 +1398,30 @@
       showToast('Signed out');
     }
 
-    function populateVendorSelect(trucksList) {
-      const source = trucksList || allTrucks.filter(t => t.status !== 'suspended');
+    function populateVendorSelect() {
       const sel = document.getElementById('vendor-truck-select');
-      if (!sel || !source.length) return;
-      sel.innerHTML = source.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+      const noTrucksBox = document.getElementById('vendor-no-trucks-box');
+      const ownedControls = document.getElementById('vendor-owned-controls');
+      if (!sel || !currentUser) return;
+
+      // STRICT FILTER: Only show trucks owned by this authenticated user ID
+      const myTrucks = allTrucks.filter(t => t.owner_id === currentUser.id && t.status !== 'suspended');
+
+      if (!myTrucks.length) {
+        noTrucksBox.style.display = 'block';
+        ownedControls.style.display = 'none';
+        return;
+      }
+
+      noTrucksBox.style.display = 'none';
+      ownedControls.style.display = 'block';
+      sel.innerHTML = myTrucks.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
       populateVendorForm();
     }
 
     function populateVendorForm() {
       const id = document.getElementById('vendor-truck-select').value;
-      const t = allTrucks.find(x => x.id === id);
+      const t = allTrucks.find(x => x.id === id && x.owner_id === currentUser?.id);
       if (!t) return;
       document.getElementById('v-location-name').value = t.location_name || '';
       document.getElementById('v-lat').value = t.lat || 34.7304;
@@ -1325,7 +1452,7 @@
 
     async function saveVendorCheckIn(setLive) {
       const id = document.getElementById('vendor-truck-select').value;
-      if (!id) return;
+      if (!id || !currentUser) return;
 
       const updates = {
         location_name: document.getElementById('v-location-name').value.trim(),
@@ -1338,7 +1465,12 @@
         updated_at: new Date().toISOString()
       };
 
-      const { error } = await sb.from('trucks').update(updates).eq('id', id);
+      const { error } = await sb
+        .from('trucks')
+        .update(updates)
+        .eq('id', id)
+        .eq('owner_id', currentUser.id);
+
       if (error) { showToast('Update failed: ' + error.message); return; }
 
       showToast(setLive ? '🟢 You are LIVE on the Huntsville map!' : 'Set to offline');
@@ -1444,9 +1576,10 @@
               <strong>${escapeHtml(truck?.name || 'Truck')}</strong> — ${escapeHtml(c.applicant_name)}<br/>
               <span style="font-size:12px;">Contact: ${escapeHtml(c.contact_info)} | Social: ${escapeHtml(c.social_handle || 'N/A')} | Permit: ${escapeHtml(c.permit_info || 'N/A')}</span>
               ${c.order_url ? `<div style="font-size:12px; color:var(--emerald); margin-top:2px;">Order URL: ${escapeHtml(c.order_url)}</div>` : ''}
+              ${c.applicant_user_id ? `<div style="font-size:11px; color:var(--navy); margin-top:2px;">✓ Linked to Owner Account (${escapeHtml(c.applicant_user_id.slice(0, 8))}...)</div>` : `<div style="font-size:11px; color:var(--amber); margin-top:2px;">⚠ Submitted while logged out (no account ID attached)</div>`}
               <div style="display:flex; gap:8px; margin-top:8px;">
-                <button class="btn btn-primary btn-sm" onclick="resolveClaim('${c.id}', '${c.truck_id}', 'approved', '${encodeURIComponent(c.order_url || '')}')">Approve &amp; Verify</button>
-                <button class="btn btn-danger btn-sm" onclick="resolveClaim('${c.id}', '${c.truck_id}', 'rejected', '')">Reject</button>
+                <button class="btn btn-primary btn-sm" onclick="resolveClaim('${c.id}', '${c.truck_id}', 'approved', '${encodeURIComponent(c.order_url || '')}', '${c.applicant_user_id || ''}')">Approve &amp; Verify</button>
+                <button class="btn btn-danger btn-sm" onclick="resolveClaim('${c.id}', '${c.truck_id}', 'rejected', '', '')">Reject</button>
               </div>
             </div>
           `;
@@ -1492,6 +1625,7 @@
       document.getElementById('edit-highlights').value = t.highlights || '';
       document.getElementById('edit-order').value = t.order_url || '';
       document.getElementById('edit-insta').value = t.instagram_handle || '';
+      document.getElementById('edit-owner-id').value = t.owner_id || '';
 
       document.getElementById('modal-edit-truck').classList.add('open');
     }
@@ -1504,6 +1638,7 @@
         return;
       }
 
+      const ownerVal = document.getElementById('edit-owner-id').value.trim();
       const updates = {
         name,
         emoji: document.getElementById('edit-emoji').value.trim() || '🚚',
@@ -1519,6 +1654,7 @@
         highlights: document.getElementById('edit-highlights').value.trim(),
         order_url: document.getElementById('edit-order').value.trim(),
         instagram_handle: document.getElementById('edit-insta').value.trim(),
+        owner_id: ownerVal ? ownerVal : null,
         updated_at: new Date().toISOString()
       };
 
@@ -1533,12 +1669,13 @@
       loadTrucks();
     }
 
-    async function resolveClaim(claimId, truckId, decision, encodedOrderUrl) {
+    async function resolveClaim(claimId, truckId, decision, encodedOrderUrl, applicantUserId) {
       await sb.from('claims').update({ status: decision }).eq('id', claimId);
       if (decision === 'approved') {
         const orderUrl = decodeURIComponent(encodedOrderUrl || '');
         const truckUpdate = { status: 'verified' };
         if (orderUrl) truckUpdate.order_url = orderUrl;
+        if (applicantUserId) truckUpdate.owner_id = applicantUserId;
         await sb.from('trucks').update(truckUpdate).eq('id', truckId);
       }
       showToast(`Claim ${decision}`);
