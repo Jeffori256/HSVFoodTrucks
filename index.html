@@ -19,6 +19,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
+  <!-- Lightweight Client-Side QR Code Generator -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -158,7 +161,7 @@
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
       background: #e2e8f0;
     }
-    #hsv-map { width: 100%; height: 58vh; min-height: 380px; z-index: 1; }
+    #hsv-map { width: 100%; height: 56vh; min-height: 360px; z-index: 1; }
     .map-floating-controls {
       position: absolute;
       top: 12px;
@@ -331,6 +334,56 @@
       color: var(--muted);
       line-height: 1.45;
       margin-bottom: 12px;
+    }
+
+    /* Quick-Share Footer */
+    footer.site-footer {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .footer-info h4 {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--navy-dark);
+    }
+    .footer-info p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .footer-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* QR Code Display Box */
+    .qr-box {
+      background: #ffffff;
+      border: 2px solid var(--navy);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 10px auto 14px;
+      width: fit-content;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+    #qr-canvas-target img, #qr-canvas-target canvas {
+      display: block;
+      border-radius: 6px;
     }
 
     /* Buttons */
@@ -753,6 +806,18 @@
       </div>
     </section>
 
+    <!-- ==================== QUICK SHARE QR FOOTER ==================== -->
+    <footer class="site-footer">
+      <div class="footer-info">
+        <h4>🚚 Own a Huntsville or Madison Food Truck?</h4>
+        <p>Free live map listing &amp; 0% commission direct ordering links.</p>
+      </div>
+      <div class="footer-btns">
+        <button class="btn btn-primary btn-sm" onclick="openOwnerQrModal()">📱 Quick-Share QR</button>
+        <button class="btn btn-secondary btn-sm" onclick="copyOwnerInviteLink()">🔗 Copy Link</button>
+      </div>
+    </footer>
+
   </main>
 
   <!-- Bottom Navigation -->
@@ -769,6 +834,27 @@
   </nav>
 
   <!-- ==================== MODALS ==================== -->
+
+  <!-- Quick-Share Owner QR Code Modal -->
+  <div class="modal-backdrop" id="modal-owner-qr" onclick="if(event.target===this) closeModal('modal-owner-qr')">
+    <div class="modal-sheet" style="text-align:center;">
+      <div class="modal-top">
+        <h3 style="font-size:17px; color:var(--navy-dark);">📱 Truck Owner Quick-Sign-Up QR</h3>
+        <button class="close-x" onclick="closeModal('modal-owner-qr')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+        Have a food truck owner point their phone camera here to open the <strong>For Owners</strong> registration &amp; claim portal directly.
+      </p>
+      <div class="qr-box">
+        <div id="qr-canvas-target"></div>
+        <div style="font-size:11px; font-weight:800; color:var(--navy-dark); margin-top:10px;">hsvfoodtrucks.pages.dev/?owners=1</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <button class="btn btn-primary" onclick="downloadOwnerQrPng()">⬇️ Download QR PNG</button>
+        <button class="btn btn-red" onclick="copyOwnerInviteLink()">🔗 Copy Direct URL</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Truck Detail Drawer -->
   <div class="modal-backdrop" id="modal-detail" onclick="if(event.target===this) closeModal('modal-detail')">
@@ -1030,6 +1116,7 @@
     let isAdminUnlocked = false;
     let isAdminAdding = false;
     let authMode = 'signin';
+    let qrRendered = false;
 
     let allTrucks = [];
     let allClaims = [];
@@ -1819,7 +1906,53 @@
     }
 
     // =========================================================
-    // 8. NAVIGATION & UTILITIES
+    // 8. QUICK-SHARE OWNER QR CODE & DEEP LINK
+    // =========================================================
+    function getOwnerInviteUrl() {
+      return `${window.location.origin}/?owners=1`;
+    }
+
+    function openOwnerQrModal() {
+      const target = document.getElementById('qr-canvas-target');
+      if (!qrRendered && target && window.QRCode) {
+        target.innerHTML = '';
+        new QRCode(target, {
+          text: getOwnerInviteUrl(),
+          width: 210,
+          height: 210,
+          colorDark: '#172554',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+        qrRendered = true;
+      }
+      document.getElementById('modal-owner-qr').classList.add('open');
+    }
+
+    function copyOwnerInviteLink() {
+      const url = getOwnerInviteUrl();
+      navigator.clipboard?.writeText(url);
+      showToast('🔗 Owner registration link copied!');
+    }
+
+    function downloadOwnerQrPng() {
+      const canvas = document.querySelector('#qr-canvas-target canvas');
+      const img = document.querySelector('#qr-canvas-target img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+      if (!dataUrl) {
+        showToast('QR image not ready yet');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'rocket-city-street-eats-owner-qr.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // =========================================================
+    // 9. NAVIGATION & UTILITIES
     // =========================================================
     function switchTab(tab) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1849,7 +1982,7 @@
     }
 
     // =========================================================
-    // 9. SMART ADD-TO-HOME-SCREEN BANNER (iOS + ANDROID)
+    // 10. SMART ADD-TO-HOME-SCREEN BANNER (iOS + ANDROID)
     // =========================================================
     let deferredInstallPrompt = null;
 
@@ -1899,7 +2032,7 @@
     });
 
     // =========================================================
-    // 10. SERVICE WORKER & APP BOOT
+    // 11. SERVICE WORKER & APP BOOT
     // =========================================================
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -1907,7 +2040,14 @@
       });
     }
 
-    if (window.location.hash === '#admin') openAdminGate();
+    const params = new URLSearchParams(window.location.search);
+    if (window.location.hash === '#admin') {
+      openAdminGate();
+    } else if (params.get('owners') === '1' || window.location.hash === '#owners') {
+      switchTab('vendor');
+      setAuthMode('signup');
+    }
+
     initInstallBanner();
     initAuth();
     loadTrucks();
