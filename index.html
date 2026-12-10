@@ -52,7 +52,7 @@
       padding-bottom: 86px;
     }
 
-    /* Header — Crisp White with Patriotic Navy & Rocket Red Accents */
+    /* Header */
     header {
       position: sticky;
       top: 0;
@@ -104,23 +104,46 @@
     .icon-btn:hover { background: var(--navy-soft); border-color: var(--navy); }
 
     /* Container & Views */
-    .container { max-width: 760px; margin: 0 auto; padding: 14px; }
+    .container { max-width: 760px; margin: 0 auto; padding: 12px 14px; }
     .view { display: none; }
     .view.active { display: block; }
 
-    /* Smart PWA Install Banner — Navy & Red Patriot Accent */
+    /* Mission Banner above Map */
+    .mission-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: 12px;
+      padding: 10px 13px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+    }
+    .mission-banner h2 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy-dark);
+      letter-spacing: -0.01em;
+    }
+    .mission-banner p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.38;
+    }
+
+    /* Smart PWA Install Banner */
     .install-banner {
       background: linear-gradient(135deg, var(--navy-soft) 0%, #ffffff 65%, var(--red-soft) 100%);
       border: 1px solid #bfdbfe;
       border-left: 4px solid var(--red);
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
+      border-radius: 12px;
+      padding: 10px 13px;
+      margin-bottom: 10px;
       display: none;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
     .install-banner.show { display: flex; }
     .install-copy h4 { font-size: 13px; font-weight: 800; color: var(--navy-dark); }
@@ -135,7 +158,7 @@
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
       background: #e2e8f0;
     }
-    #hsv-map { width: 100%; height: 62vh; min-height: 410px; z-index: 1; }
+    #hsv-map { width: 100%; height: 58vh; min-height: 380px; z-index: 1; }
     .map-floating-controls {
       position: absolute;
       top: 12px;
@@ -252,6 +275,18 @@
     .location-line { margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--text); }
     .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
+    /* Zero-Fee Callout Box inside Claim Modal */
+    .zero-fee-box {
+      background: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #065f46;
+      line-height: 1.4;
+    }
+
     /* Buttons */
     .btn {
       border: none;
@@ -294,6 +329,7 @@
     /* Forms */
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--navy-dark); margin-bottom: 5px; }
+    .form-hint { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
     .form-control {
       width: 100%;
       background: #ffffff;
@@ -415,6 +451,12 @@
 
     <!-- ==================== 1. LIVE MAP VIEW ==================== -->
     <section id="view-map" class="view active">
+      <!-- Mission Statement Banner -->
+      <div class="mission-banner">
+        <h2>Find Your Favorites. Discover New Local Flavor.</h2>
+        <p>Your free real-time guide to where Huntsville &amp; Madison food trucks are parked today—with zero-fee direct links to order ahead.</p>
+      </div>
+
       <div class="map-wrapper">
         <div id="hsv-map"></div>
         <div class="map-floating-controls">
@@ -460,7 +502,7 @@
       <div class="card">
         <h2 style="font-size:18px; color:var(--navy-dark); margin-bottom:4px;">🚚 Food Truck Owner Portal</h2>
         <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
-          Sign in with a 1-tap email magic link to update your live Huntsville location, hours, and Order Ahead link.
+          Sign in with a 1-tap email magic link to update your live Huntsville location, hours, and direct Order Ahead link (always 0% commission).
         </p>
 
         <div id="vendor-auth-box">
@@ -530,8 +572,9 @@
             </div>
 
             <div class="form-group">
-              <label>Order Ahead URL (Square, Toast, Clover — Optional)</label>
-              <input type="url" id="v-order-url" class="form-control" placeholder="https://your-truck.square.site" />
+              <label>Direct Order Ahead URL (0% Commission)</label>
+              <input type="url" id="v-order-url" class="form-control" placeholder="https://your-truck.square.site or Toast / Clover link" />
+              <span class="form-hint">We never take a cut or charge fees—diners go straight to your own checkout.</span>
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
@@ -607,13 +650,19 @@
     <div class="modal-sheet" id="detail-sheet-body"></div>
   </div>
 
+  <!-- Claim This Truck Modal -->
   <div class="modal-backdrop" id="modal-claim" onclick="if(event.target===this) closeModal('modal-claim')">
     <div class="modal-sheet">
       <div class="modal-top">
         <h3 style="font-size:17px; color:var(--navy-dark);">Claim &amp; Verify Your Truck</h3>
         <button class="close-x" onclick="closeModal('modal-claim')">✕</button>
       </div>
-      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;" id="claim-truck-subtitle"></p>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:10px;" id="claim-truck-subtitle"></p>
+
+      <div class="zero-fee-box">
+        <strong>100% Free Listing • 0% Commission:</strong> We never charge fees or take a cut of your sales. Add your direct Square, Toast, Clover, or online ordering link below so hungry diners can order straight from you.
+      </div>
+
       <input type="hidden" id="claim-truck-id" />
       <div class="form-group">
         <label>Your Name &amp; Role</label>
@@ -628,13 +677,19 @@
         <input type="text" id="claim-social" class="form-control" placeholder="@yourtruckhsv" />
       </div>
       <div class="form-group">
+        <label>Direct Order Ahead Link (Square, Toast, Clover, etc. — Optional)</label>
+        <input type="url" id="claim-order-url" class="form-control" placeholder="https://your-truck.square.site" />
+        <span class="form-hint">Adds an "Order Ahead" button directly on your map pin &amp; listing.</span>
+      </div>
+      <div class="form-group">
         <label>Madison County Health Permit # (Optional)</label>
         <input type="text" id="claim-permit" class="form-control" placeholder="MFU-2026-XXXX" />
       </div>
-      <button class="btn btn-primary btn-block" onclick="submitClaim()">Submit Verification Request</button>
+      <button class="btn btn-primary btn-block" onclick="submitClaim()">Submit Free Verification Request</button>
     </div>
   </div>
 
+  <!-- Add / Pre-Seed Truck Modal -->
   <div class="modal-backdrop" id="modal-add-truck" onclick="if(event.target===this) closeModal('modal-add-truck')">
     <div class="modal-sheet">
       <div class="modal-top">
@@ -686,8 +741,8 @@
         <input type="text" id="new-highlights" class="form-control" placeholder="Street Tacos, Quesabirria, Elote" />
       </div>
       <div class="form-group">
-        <label>Order Ahead Link (Optional)</label>
-        <input type="url" id="new-order" class="form-control" placeholder="https://..." />
+        <label>Direct Order Ahead Link (0% Commission — Optional)</label>
+        <input type="url" id="new-order" class="form-control" placeholder="https://your-truck.square.site or Toast link" />
       </div>
       <button class="btn btn-primary btn-block" onclick="createTruckListing()">Save Truck to Database</button>
     </div>
@@ -915,6 +970,7 @@
       if (!t) return;
       document.getElementById('claim-truck-id').value = truckId;
       document.getElementById('claim-truck-subtitle').textContent = `Verify ownership for ${t.name} to unlock live GPS check-ins.`;
+      document.getElementById('claim-order-url').value = t.order_url || '';
       document.getElementById('modal-claim').classList.add('open');
     }
 
@@ -923,6 +979,7 @@
       const applicant_name = document.getElementById('claim-name').value.trim();
       const contact_info = document.getElementById('claim-contact').value.trim();
       const social_handle = document.getElementById('claim-social').value.trim();
+      const order_url = document.getElementById('claim-order-url').value.trim();
       const permit_info = document.getElementById('claim-permit').value.trim();
 
       if (!applicant_name || !contact_info) {
@@ -931,7 +988,7 @@
       }
 
       const { error } = await sb.from('claims').insert([{
-        truck_id, applicant_name, contact_info, social_handle, permit_info
+        truck_id, applicant_name, contact_info, social_handle, order_url, permit_info
       }]);
 
       if (error) {
@@ -947,7 +1004,7 @@
       isAdminAdding = fromAdmin;
       document.getElementById('add-modal-title').textContent = fromAdmin
         ? 'Admin: Add / Pre-Seed Huntsville Truck'
-        : 'Submit Your Food Truck';
+        : 'Submit Your Food Truck (Free)';
       document.getElementById('modal-add-truck').classList.add('open');
     }
 
@@ -1135,9 +1192,10 @@
             <div style="border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;">
               <strong>${escapeHtml(truck?.name || 'Truck')}</strong> — ${escapeHtml(c.applicant_name)}<br/>
               <span style="font-size:12px;">Contact: ${escapeHtml(c.contact_info)} | Social: ${escapeHtml(c.social_handle || 'N/A')} | Permit: ${escapeHtml(c.permit_info || 'N/A')}</span>
+              ${c.order_url ? `<div style="font-size:12px; color:var(--emerald); margin-top:2px;">Order URL: ${escapeHtml(c.order_url)}</div>` : ''}
               <div style="display:flex; gap:8px; margin-top:8px;">
-                <button class="btn btn-primary btn-sm" onclick="resolveClaim('${c.id}', '${c.truck_id}', 'approved')">Approve &amp; Verify</button>
-                <button class="btn btn-danger btn-sm" onclick="resolveClaim('${c.id}', '${c.truck_id}', 'rejected')">Reject</button>
+                <button class="btn btn-primary btn-sm" onclick="resolveClaim('${c.id}', '${c.truck_id}', 'approved', '${encodeURIComponent(c.order_url || '')}')">Approve &amp; Verify</button>
+                <button class="btn btn-danger btn-sm" onclick="resolveClaim('${c.id}', '${c.truck_id}', 'rejected', '')">Reject</button>
               </div>
             </div>
           `;
@@ -1159,10 +1217,13 @@
       `).join('');
     }
 
-    async function resolveClaim(claimId, truckId, decision) {
+    async function resolveClaim(claimId, truckId, decision, encodedOrderUrl) {
       await sb.from('claims').update({ status: decision }).eq('id', claimId);
       if (decision === 'approved') {
-        await sb.from('trucks').update({ status: 'verified' }).eq('id', truckId);
+        const orderUrl = decodeURIComponent(encodedOrderUrl || '');
+        const truckUpdate = { status: 'verified' };
+        if (orderUrl) truckUpdate.order_url = orderUrl;
+        await sb.from('trucks').update(truckUpdate).eq('id', truckId);
       }
       showToast(`Claim ${decision}`);
       loadTrucks();
